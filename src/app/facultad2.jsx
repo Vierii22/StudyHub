@@ -120,9 +120,9 @@ const isoOfPlan = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
    ancho de la columna angosta de origen — un tema largo quedaba cortado
    o desbordado apenas se lo arrastraba fuera de esa columna. */
 const PlanChipVisual = ({ tema, selected }) => (
-  <div style={{ display: "flex", alignItems: "center", gap: 6, background: selected ? "var(--org)" : "var(--field)", border: "1px solid " + (selected ? "var(--org)" : "var(--line)"), borderRadius: 8, padding: "6px 9px", fontSize: 12.5, fontWeight: 600, color: selected ? "#fff" : "var(--ink)", overflow: "hidden", maxWidth: "100%" }}>
+  <div className="plan-chip plan-chip-compact" style={{ display: "flex", alignItems: "center", gap: 6, background: selected ? "var(--org)" : "var(--field)", border: "1px solid " + (selected ? "var(--org)" : "var(--line)"), borderRadius: 8, padding: "6px 9px", fontSize: 12.5, fontWeight: 600, color: selected ? "#fff" : "var(--ink)", overflow: "hidden", maxWidth: "100%" }}>
     <Icon name="dots" size={12} color={selected ? "#fff" : "var(--tx-3)"} />
-    <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{tema.t}</span>
+    <span className="plan-chip-text" style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{tema.t}</span>
   </div>
 );
 
@@ -259,7 +259,7 @@ const StudyPlanner = ({ subject, onBack, onChangePlan }) => {
                           if (!tema) return null;
                           return (
                             <div key={p.id} className="row" style={{ gap: 4 }}>
-                              <div style={{ flex: 1, minWidth: 0 }}><PlanChip tema={tema} planId={p.id} /></div>
+                              <div className="plan-inplace" style={{ flex: 1, minWidth: 0 }}><PlanChip tema={tema} planId={p.id} /></div>
                               <span onClick={(e) => { e.stopPropagation(); removeFromPlan(p.id); }} style={{ cursor: "pointer", color: "var(--tx-3)", flex: "0 0 auto" }}><Icon name="x" size={12} /></span>
                             </div>
                           );

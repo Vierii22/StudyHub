@@ -1169,6 +1169,24 @@ a{ color:inherit; text-decoration:none; }
 .plan-tray{ display:flex; flex-wrap:wrap; gap:8px; max-height:180px; overflow-y:auto; padding-bottom:2px; }
 .plan-tray > *{ flex:0 0 auto; }
 .plan-count{ font-size:10.5px; font-weight:700; background:var(--org); color:#fff; border-radius:20px; padding:2px 8px; flex:0 0 auto; }
+/* las celdas de la grilla horaria son angostas (repeat(7,1fr) sobre un
+   ancho de página) — ahí el título de una tarea/tema ubicado nunca
+   entra entero. En vez de dejarlo cortado sin forma de leerlo, se
+   oculta lo secundario (materia, fecha) y al pasar el mouse el chip
+   se agranda por encima de las celdas vecinas mostrando el texto
+   completo, sin cortar el layout del resto de la grilla. */
+.plan-chip-compact .plan-chip-extra{ display:none; }
+.plan-inplace{ position:relative; min-width:0; }
+.plan-inplace:hover{ z-index:45; }
+.plan-inplace:hover .plan-chip-compact{
+  position:absolute !important; top:0; left:0;
+  width:220px !important; max-width:220px !important; min-width:0 !important;
+  box-shadow:0 10px 26px rgba(58,51,43,.28);
+}
+.plan-inplace:hover .plan-chip-compact .plan-chip-text{
+  flex:0 1 auto !important;
+  white-space:normal !important; overflow:visible !important; text-overflow:clip !important; word-break:break-word;
+}
 
 /* ===== otros ajustes mobile ===== */
 @media(max-width:768px){

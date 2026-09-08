@@ -36,22 +36,29 @@ function findTaskLocation(s, taskId) {
    título largo quedaba cortado o desbordado mientras lo arrastrabas.
    El DragOverlay dibuja una copia aparte con ancho fijo, prolija sin
    importar de dónde salió. */
-const TaskChipVisual = ({ task, subj, selected }) => {
+/* "compact" = instancia YA UBICADA en una celda de la grilla horaria
+   (angosta, 42px de alto): ahí no entran materia+fecha sin comerse el
+   título entero, así que se ocultan y solo aparecen al pasar el mouse
+   (ver .plan-inplace en index.html) — el título en sí también se
+   des-trunca en ese momento, agrandándose por encima de las celdas
+   vecinas para poder leerlo completo. En la bandeja de "sin ubicar"
+   (compact=false) siempre se ven, porque ahí sí hay lugar. */
+const TaskChipVisual = ({ task, subj, selected, compact }) => {
   const prioColor = task.prio === "alta" ? "#B8461A" : task.prio === "baja" ? "#7E8A4F" : "#C68A2E";
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 6, background: selected ? "var(--org)" : "var(--field)", border: "1px solid " + (selected ? "var(--org)" : "var(--line)"), borderRadius: 8, padding: "6px 9px", fontSize: 12.5, fontWeight: 600, color: selected ? "#fff" : "var(--ink)", overflow: "hidden", maxWidth: "100%" }}>
+    <div className={"plan-chip" + (compact ? " plan-chip-compact" : "")} style={{ display: "flex", alignItems: "center", gap: 6, background: selected ? "var(--org)" : "var(--field)", border: "1px solid " + (selected ? "var(--org)" : "var(--line)"), borderRadius: 8, padding: "6px 9px", fontSize: 12.5, fontWeight: 600, color: selected ? "#fff" : "var(--ink)", overflow: "hidden", maxWidth: "100%" }}>
       <span style={{ width: 6, height: 6, borderRadius: 99, background: selected ? "#fff" : prioColor, flex: "0 0 auto" }} />
-      <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{task.t}</span>
-      {subj && <span className="mono" style={{ fontSize: 9, color: selected ? "#fff" : "var(--tx-3)", flex: "0 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>· {subj.name}</span>}
+      <span className="plan-chip-text" style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{task.t}</span>
+      {subj && <span className="mono plan-chip-extra" style={{ fontSize: 9, color: selected ? "#fff" : "var(--tx-3)", flex: "0 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>· {subj.name}</span>}
       {/* si tiene fecha, es porque cae afuera de la semana visible —
           se lo aclaramos para que no parezca que "perdió" el día */}
-      {task.dueDate && <span className="mono plan-chip-date" style={selected ? { background: "rgba(255,255,255,.25)", color: "#fff" } : undefined}>{task.due}</span>}
+      {task.dueDate && <span className="mono plan-chip-date plan-chip-extra" style={selected ? { background: "rgba(255,255,255,.25)", color: "#fff" } : undefined}>{task.due}</span>}
     </div>
   );
 };
 
 /* tarjeta de tarea arrastrable/tocable */
-const TaskChip = ({ task, subj, placedId, selected, onSelect }) => {
+const TaskChip = ({ task, subj, placedId, selected, onSelect, compact }) => {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: placedId ? `plan-${placedId}` : `pool-${task.id}`, data: { taskId: task.id, placedId } });
   /* minWidth:0 es necesario ACÁ, no solo en el texto de adentro: este
      div es a su vez un ítem de grid/flex del padre, y por default esos
@@ -61,7 +68,7 @@ const TaskChip = ({ task, subj, placedId, selected, onSelect }) => {
   const style = { transform: CSS.Translate.toString(transform), opacity: isDragging ? 0.3 : 1, cursor: "grab", touchAction: "none", minWidth: 0 };
   return (
     <div ref={setNodeRef} {...listeners} {...attributes} onClick={onSelect} style={style}>
-      <TaskChipVisual task={task} subj={subj} selected={selected} />
+      <TaskChipVisual task={task} subj={subj} selected={selected} compact={compact} />
     </div>
   );
 };
@@ -196,7 +203,7 @@ const WeekPlanner = ({ onBack }) => {
                       <PlanCell key={iso + hora} id={`cell|${iso}|${hora}`} periodo={periodoDe(hora)} onClick={sel ? () => placeSelected(iso, hora) : undefined}>
                         {items.map(t => (
                           <div key={t.id} className="row" style={{ gap: 4 }}>
-                            <div style={{ flex: 1, minWidth: 0 }}><TaskChip task={t} subj={subjById(t.subject)} placedId={t.id} /></div>
+                            <div className="plan-inplace" style={{ flex: 1, minWidth: 0 }}><TaskChip task={t} subj={subjById(t.subject)} placedId={t.id} compact /></div>
                             <span onClick={(e) => { e.stopPropagation(); unplaceTask(t.id); }} style={{ cursor: "pointer", color: "var(--tx-3)", flex: "0 0 auto" }}><Icon name="x" size={12} /></span>
                           </div>
                         ))}
