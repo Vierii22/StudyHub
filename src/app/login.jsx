@@ -359,7 +359,7 @@ const Onboarding = ({ onDone }) => {
 };
 
 /* ── CONFIRM EMAIL ──────────────────────────────────────── */
-const ConfirmEmail = ({ email }) => {
+const ConfirmEmail = ({ email, onGoLogin }) => {
   const [resent, setResent] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
 
@@ -401,8 +401,14 @@ const ConfirmEmail = ({ email }) => {
             <Btn variant="primary" icon="refresh" onClick={resend} disabled={loading || resent}>
               {resent ? "¡Reenviado!" : loading ? "Enviando…" : "Reenviar email"}
             </Btn>
-            <div className="mono" style={{ fontSize: 11, color: "var(--tx-3)", marginTop: 4 }}>
-              Una vez que confirmes, esta pantalla avanza automáticamente.
+            {/* Si el link del mail se abre en OTRO lado (en iPhone la app instalada y
+                Safari no comparten sesión; o confirmaste desde la compu), esta
+                pantalla no se entera sola — antes quedabas trabado acá sin salida. */}
+            {onGoLogin && (
+              <Btn variant="secondary" icon="enter" onClick={onGoLogin}>Ya confirmé, iniciar sesión</Btn>
+            )}
+            <div className="mono" style={{ fontSize: 11, color: "var(--tx-3)", marginTop: 4, lineHeight: 1.5 }}>
+              Si confirmás desde este mismo navegador, avanza solo.
             </div>
           </div>
         </div>

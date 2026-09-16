@@ -2,8 +2,9 @@ import React from 'react';
 
 import { Icon } from './icons.jsx';
 import { Store, useStore, toast } from './store.jsx';
-import { Btn, MonoLabel, PageHead, Field, Toggle, InstallInstructionsModal } from './ui.jsx';
-import { usePWAInstall } from './pwaInstall.js';
+import { Btn, MonoLabel, PageHead, Field, Toggle } from './ui.jsx';
+import { useInstallState, promptInstall } from './pwaInstall.js';
+import { InstallSheet } from './installSheet.jsx';
 import { usePushNotifications } from './pushNotifications.js';
 import { supabase } from '../supabase.js';
 import { SupabaseStorage } from '../storage.js';
@@ -26,17 +27,21 @@ const ConfigRow = ({ label, sub, children }) => (
   </div>
 );
 
-/* ── PWA INSTALL BUTTON ── mismo hook que el del menú (☰), un solo mecanismo ── */
+/* ── PWA INSTALL BUTTON ── mismo mecanismo que el menú (☰) y la landing ── */
 const InstallPWA = () => {
-  const pwa = usePWAInstall();
-  const [showInstructions, setShowInstructions] = React.useState(false);
+  const inst = useInstallState();
+  const [installOpen, setInstallOpen] = React.useState(false);
 
   const install = async () => {
-    if (pwa.canPrompt) { const accepted = await pwa.promptInstall(); if (accepted) toast("¡App instalada! Buscala en tu escritorio."); return; }
-    setShowInstructions(true);
+    if (inst.canPrompt) {
+      const r = await promptInstall();
+      if (r === "accepted") { toast("¡App instalada! Buscala en tu pantalla de inicio."); return; }
+      if (r === "dismissed") return;
+    }
+    setInstallOpen(true);
   };
 
-  if (pwa.isStandalone) return (
+  if (inst.standalone) return (
     <div className="card card-2" style={{ marginTop: 16, textAlign: "center", padding: "18px 22px" }}>
       <div style={{ color: "var(--green)", marginBottom: 6 }}><Icon name="check" size={22} /></div>
       <div style={{ fontWeight: 600, fontSize: 14 }}>StudyHub instalada</div>
@@ -56,7 +61,7 @@ const InstallPWA = () => {
         </div>
         <Btn variant="primary" icon="download" onClick={install}>Instalar</Btn>
       </div>
-      {showInstructions && <InstallInstructionsModal ios={pwa.isIOS} onClose={() => setShowInstructions(false)} />}
+      {installOpen && <InstallSheet context="app" onClose={() => setInstallOpen(false)} />}
     </div>
   );
 };

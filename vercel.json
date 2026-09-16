@@ -9,6 +9,16 @@
       "schedule": "0 0 * * *"
     }
   ],
+  "rewrites": [
+    {
+      "source": "/instalar",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/descargar",
+      "destination": "/index.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

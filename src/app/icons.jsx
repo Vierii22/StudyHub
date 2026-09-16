@@ -106,7 +106,14 @@ const Icon = ({ name, size = 20, ...rest }) => {
     cash: <><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="3" /><path d="M6 6v1M18 6v1M6 17v1M18 17v1" /></>,
     space: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 3M3 12h2M19 12h2M12 3v2M12 19v2" /></>,
     enter: <><path d="M15 4v6h-10M5 10 9 6M5 10 9 14" /></>,
-    home: <><path d="M3 11.5 12 4l9 7.5M5 10v10h5v-5h4v5h5V10" /></>
+    home: <><path d="M3 11.5 12 4l9 7.5M5 10v10h5v-5h4v5h5V10" /></>,
+    /* instalar la app: los mismos símbolos que el usuario tiene que buscar en su navegador */
+    share: <><path d="M8.5 9.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5a2 2 0 0 0-2-2h-1.5" /><path d="M12 14.5V3M8.5 6.5 12 3l3.5 3.5" /></>,
+    plusSquare: <><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.5v7M8.5 12h7" /></>,
+    dotsH: <><circle cx="5.5" cy="12" r="1.6" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" /><circle cx="18.5" cy="12" r="1.6" fill="currentColor" stroke="none" /></>,
+    dotsV: <><circle cx="12" cy="5.5" r="1.6" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" /><circle cx="12" cy="18.5" r="1.6" fill="currentColor" stroke="none" /></>,
+    compass: <><circle cx="12" cy="12" r="9" /><path d="m15.8 8.2-2.3 5.3-5.3 2.3 2.3-5.3 5.3-2.3Z" /></>,
+    smartphone: <><rect x="6.5" y="2.5" width="11" height="19" rx="2.6" /><path d="M11 18.2h2" /></>
   };
   return <svg {...P}>{paths[name] || null}</svg>;
 };

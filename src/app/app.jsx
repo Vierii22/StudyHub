@@ -22,11 +22,18 @@ import { TabBar } from './tabbar.jsx';
 import { Palette } from './palette.jsx';
 import { Tutorial } from './tutorial.jsx';
 import { supabase } from '../supabase.js';
+import { InstallSheet } from './installSheet.jsx';
+import { isInstallRoute, isStandalone } from './pwaInstall.js';
 
 /* ============================================================
    APP ROOT — auth Supabase + router + tema + zoom + acento
    ============================================================ */
 const { useState, useEffect, useRef } = React;
+
+/* ¿ya hay perfil guardado en este dispositivo? */
+const hasLocalProfile = () => {
+  try { return !!JSON.parse(localStorage.getItem("sh_data"))?.profile?.name; } catch { return false; }
+};
 
 /* pantalla de carga mientras se verifica la sesión */
 function LoadingScreen() {
@@ -96,6 +103,7 @@ function App() {
   const [auth, setAuth]   = useState("loading");
   const [pendingEmail, setPendingEmail] = useState(""); // email pendiente de confirmación
   const authRef = useRef("loading"); // ref para leer auth dentro de callbacks sin stale closure
+  const loginPendingRef = useRef(false); /* entró recién por login y todavía no bajó su perfil de la nube */
   const [section, setSection] = useState(() => {
     const p = new URLSearchParams(window.location.search);
     return p.get("section") || "dashboard";
@@ -104,6 +112,36 @@ function App() {
   const [autoPlanner, setAutoPlanner] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  /* studyhub.com.ar/instalar (o /descargar): link para compartir que abre directo
+     la pantalla de instalación, sin importar si hay sesión. Si ya se abrió como
+     app instalada (iPhone puede arrancarla en esa misma dirección), no tiene
+     sentido mostrarla: volvemos a "/". */
+  const [installRoute, setInstallRoute] = useState(() => {
+    if (!isInstallRoute()) return false;
+    if (isStandalone()) { try { window.history.replaceState(null, "", "/"); } catch {} return false; }
+    return true;
+  });
+  /* Después de iniciar sesión: si este dispositivo no tiene el perfil (celu
+     nuevo, o la app recién instalada en iPhone, que no comparte datos con
+     Safari), esperamos a que baje de la nube antes de decidir. Antes iba
+     directo a la app vacía y se salteaba el onboarding a los que se habían
+     registrado confirmando el mail en otro lado; y mandarlo derecho al
+     onboarding le mostraría "¿Cómo te llamás?" a quien ya tiene cuenta. */
+  const afterLogin = () => {
+    if (hasLocalProfile()) { setAuth("app"); return; }
+    loginPendingRef.current = true;
+    setAuth("loading");
+    /* por si el sync nunca avisa (sin conexión): no dejarlo en la pantalla de carga */
+    setTimeout(() => {
+      if (!loginPendingRef.current) return;
+      loginPendingRef.current = false;
+      setAuth(prev => prev === "loading" ? (hasLocalProfile() ? "app" : "onboarding") : prev);
+    }, 8000);
+  };
+  const closeInstallRoute = () => {
+    try { window.history.replaceState(null, "", "/"); } catch {}
+    setInstallRoute(false);
+  };
   const [data] = useStore();
 
   /* mantener ref sincronizado con el estado real */
@@ -126,12 +164,7 @@ function App() {
     const sb = supabase;
     if (!sb) { setAuth("landing"); return; }
 
-    const checkProfile = () => {
-      const raw = localStorage.getItem("sh_data");
-      let hasProfile = false;
-      try { hasProfile = !!JSON.parse(raw)?.profile?.name; } catch {}
-      return hasProfile;
-    };
+    const checkProfile = hasLocalProfile;
 
     /* check sesión inicial */
     sb.auth.getSession().then(({ data: { session } }) => {
@@ -150,7 +183,12 @@ function App() {
      */
     const onSynced = () => {
       if (checkProfile()) {
+        loginPendingRef.current = false;
         setAuth(prev => (prev === "loading" || prev === "onboarding") ? "app" : prev);
+      } else if (loginPendingRef.current) {
+        /* entró por login y en la nube tampoco hay perfil: es alguien nuevo */
+        loginPendingRef.current = false;
+        setAuth(prev => prev === "loading" ? "onboarding" : prev);
       }
     };
     window.addEventListener("sh:user-synced", onSynced);
@@ -191,13 +229,14 @@ function App() {
   }, []);
   /* mantener la sección en la URL para que F5 no te devuelva al inicio */
   useEffect(() => {
+    if (installRoute) return;
     try {
       const u = new URL(window.location.href);
       u.searchParams.set("section", section);
       u.searchParams.delete("action");
       window.history.replaceState(null, "", u);
     } catch {}
-  }, [section]);
+  }, [section, installRoute]);
 
   const nav = (s) => {
     if (document.startViewTransition) {
@@ -216,11 +255,16 @@ function App() {
   };
 
   /* ── estados de carga / auth ───────────────────────── */
-  if (auth === "loading") return <LoadingScreen />;
+  const installOverlay = installRoute
+    ? <InstallSheet context={["app", "onboarding", "confirm-email"].includes(auth) ? "app" : "landing"} onClose={closeInstallRoute} />
+    : null;
+
+  if (auth === "loading") return <><LoadingScreen />{installOverlay}<ToastHost /></>;
 
   if (auth === "landing") return (
     <>
       <Landing onStart={() => setAuth("login")} />
+      {installOverlay}
       <ToastHost />
     </>
   );
@@ -228,16 +272,18 @@ function App() {
   if (auth === "login") return (
     <>
       <Login
-        onEnter={() => setAuth("app")}
+        onEnter={afterLogin}
         onRegister={(email) => { setPendingEmail(email); setAuth("confirm-email"); }}
       />
+      {installOverlay}
       <ToastHost />
     </>
   );
 
   if (auth === "confirm-email") return (
     <>
-      <ConfirmEmail email={pendingEmail} />
+      <ConfirmEmail email={pendingEmail} onGoLogin={() => setAuth("login")} />
+      {installOverlay}
       <ToastHost />
     </>
   );
@@ -245,6 +291,7 @@ function App() {
   if (auth === "onboarding") return (
     <>
       <Onboarding onDone={() => setAuth("app")} />
+      {installOverlay}
       <ToastHost />
     </>
   );
@@ -290,6 +337,7 @@ function App() {
       <HubbyChatFab section={section} onNav={nav} />
       <FeedbackWidget section={section} />
       <Tutorial />
+      {installOverlay}
       <ToastHost />
     </div>
   );

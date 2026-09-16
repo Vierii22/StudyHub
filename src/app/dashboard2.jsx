@@ -1,15 +1,56 @@
 import React from 'react';
 
 import { Icon } from './icons.jsx';
-import { useStore, isSubjectDone, subjectClassDates, todayLocal } from './store.jsx';
+import { useStore, isSubjectDone, subjectClassDates, todayLocal, toast } from './store.jsx';
 import { CoachCard, CaptureBar, TodayTimeline } from './coach.jsx';
 import { usePushNotifications } from './pushNotifications.js';
 import { InboxCard } from './inbox.jsx';
+import { useInstallState, promptInstall } from './pwaInstall.js';
+import { InstallSheet } from './installSheet.jsx';
 
 const greetingTime = () => { const h = new Date().getHours(); return h < 6 ? "noche" : h < 13 ? "mañana" : h < 20 ? "tarde" : "noche"; };
 
 /* recordatorio para activar las notificaciones push (hasta que las activás o lo cerrás) —
    reemplaza al viejo aviso de "conectá el bot de Telegram", dado de baja */
+/* Instalá la app — para quien usa StudyHub desde el navegador del celu.
+   Va ANTES que el aviso de notificaciones (en su lugar, no los dos juntos):
+   en iPhone las notificaciones directamente no existen sin instalarla. */
+const InstallReminder = ({ fallback = null }) => {
+  const inst = useInstallState();
+  const [gone, setGone] = React.useState(() => { try { return localStorage.getItem("sh_install_reminder") === "off"; } catch { return false; } });
+  const [sheet, setSheet] = React.useState(false);
+  const movil = inst.device.os === "ios" || inst.device.os === "android";
+  const aplica = movil && !inst.standalone && !gone;
+
+  const abrir = async () => {
+    if (inst.canPrompt) {
+      const r = await promptInstall();
+      if (r === "accepted") { toast("¡Listo! Ya está en tu pantalla de inicio"); return; }
+      if (r === "dismissed") return;
+    }
+    setSheet(true);
+  };
+  /* guardado por dispositivo (localStorage): instalar es de ESTE celu, no de la cuenta */
+  const dismiss = (e) => { e.stopPropagation(); try { localStorage.setItem("sh_install_reminder", "off"); } catch {} setGone(true); };
+
+  return (
+    <>
+      {aplica ? (
+        <div className="bot-reminder" onClick={abrir}>
+          <img src="/assets/hubby/hubby-saluda.png" alt="" className="bot-reminder-hubby" />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="bot-reminder-title">Instalá StudyHub en tu celu</div>
+            <div className="bot-reminder-sub">{inst.device.os === "ios" ? "Queda como app y te pueden llegar los avisos." : "Un toque y queda en tu pantalla de inicio."}</div>
+          </div>
+          <span className="bot-reminder-cta">Instalar</span>
+          <span className="bot-reminder-x" onClick={dismiss} title="Ahora no"><Icon name="x" size={15} /></span>
+        </div>
+      ) : fallback}
+      {sheet && <InstallSheet context="app" onClose={() => setSheet(false)} />}
+    </>
+  );
+};
+
 const NotifyReminder = () => {
   const { status, enable } = usePushNotifications();
   const [gone, setGone] = React.useState(() => { try { return localStorage.getItem("sh_notif_reminder") === "off"; } catch { return false; } });
@@ -132,7 +173,7 @@ const Dashboard = ({ onNav, onOpenSubject }) => {
         <div style={{ marginTop: 16 }}><CoachCard data={data} onNav={onNav} /></div>
         <div style={{ margin: "14px 0" }}><CaptureBar data={data} set={set} onOpen={onNav} /></div>
         <div style={{ marginBottom: 14 }}><InboxCard /></div>
-        <NotifyReminder />
+        <InstallReminder fallback={<NotifyReminder />} />
         <ClaseSinAnotar onOpenSubject={onOpenSubject} />
         <TodayTimeline data={data} set={set} onNav={onNav} />
       </div>

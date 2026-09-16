@@ -1,5 +1,10 @@
 import React from 'react';
 
+import { Icon } from './icons.jsx';
+import { toast } from './store.jsx';
+import { useInstallState, promptInstall } from './pwaInstall.js';
+import { InstallSheet } from './installSheet.jsx';
+
 /* ============================================================
    LANDING — pantalla de bienvenida con blobs interactivos
    Blobs reaccionan al movimiento del mouse (parallax)
@@ -15,6 +20,8 @@ const BLOBS = [
 ];
 
 function Landing({ onStart }) {
+  const inst = useInstallState();
+  const [installOpen, setInstallOpen] = React.useState(false);
   const mouseRef = React.useRef({ x: 0.5, y: 0.5 });
   const currentRef = React.useRef({ x: 0.5, y: 0.5 });
   const rafRef = React.useRef(null);
@@ -69,6 +76,17 @@ function Landing({ onStart }) {
     };
   }, [reducedMotion]);
 
+  /* "Descargar la app": donde el navegador deja (Android/compu con Chrome),
+     un toque abre directo su diálogo nativo; si no, la pantalla con los pasos */
+  const descargar = async () => {
+    if (inst.canPrompt) {
+      const r = await promptInstall();
+      if (r === "accepted") { toast("¡Listo! Ya está en tu pantalla de inicio"); return; }
+      if (r === "dismissed") return;
+    }
+    setInstallOpen(true);
+  };
+
   return (
     <div className="landing-root">
       {/* blobs de fondo */}
@@ -112,8 +130,16 @@ function Landing({ onStart }) {
           </svg>
         </button>
 
-        <p className="landing-hint">Ya tenés cuenta? Iniciá sesión después de entrar.</p>
+        {!inst.standalone && (
+          <button className="landing-btn-2" onClick={descargar}>
+            <Icon name="download" size={17} /><span>Descargar la app</span>
+          </button>
+        )}
+
+        <p className="landing-hint">¿Ya tenés cuenta? Iniciá sesión después de entrar.</p>
       </div>
+
+      {installOpen && <InstallSheet context="landing" onClose={() => setInstallOpen(false)} />}
     </div>
   );
 }

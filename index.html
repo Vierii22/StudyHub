@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary" />
 <link rel="manifest" href="/manifest.json" />
 <link rel="icon" type="image/png" href="/assets/icon.png" />
-<link rel="apple-touch-icon" href="/assets/logo-circle.png" />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <script>
   /* SW solo en producción. En localhost/127.0.0.1: desregistrar cualquier
      SW viejo que haya quedado instalado de sesiones anteriores (servía
@@ -65,8 +65,24 @@
       });
     }
   }
-  /* El manejo de "instalar la app" vive en React (usePWAInstall, pwaInstall.js) —
-     un solo mecanismo, usado por el menú (☰) y por Configuración. */
+
+  /* INSTALAR LA APP — Chrome/Edge/Samsung avisan UNA sola vez por carga que
+     la app se puede instalar ('beforeinstallprompt'), y suele ser antes de que
+     React monte (en la landing o el login). Antes lo escuchaba recién la app
+     ya logueada: el aviso se perdía y el botón "Instalar" de Android no podía
+     abrir el diálogo nativo. Lo guardamos acá, lo antes posible; la app lo usa
+     desde pwaInstall.js. Sin preventDefault a propósito: así Chrome igual
+     muestra su propia barrita de "Instalar app". */
+  window.__shInstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    window.__shInstallPrompt = e;
+    window.dispatchEvent(new Event('sh:install-change'));
+  });
+  window.addEventListener('appinstalled', function () {
+    window.__shInstallPrompt = null;
+    window.__shJustInstalled = true;
+    window.dispatchEvent(new Event('sh:install-change'));
+  });
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1843,6 +1859,62 @@ a{ color:inherit; text-decoration:none; }
   font-family: var(--font-body); font-size: 12.5px;
   color: var(--tx-3); margin: 0;
 }
+.landing-btn, .landing-btn-2 { min-width: 236px; justify-content: center; }
+.landing-btn-2 {
+  display: inline-flex; align-items: center; gap: 9px;
+  background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 14px;
+  padding: 13px 24px; font-size: 15px; font-weight: 700;
+  font-family: var(--font-body); cursor: pointer;
+  box-shadow: 0 3px 0 #d9ccb6;
+  transition: transform .15s, box-shadow .15s;
+  margin: -4px 0 22px;
+}
+.landing-btn-2 svg{ color: var(--org); }
+.landing-btn-2:hover  { transform: translateY(-2px); box-shadow: 0 5px 0 #d9ccb6; }
+.landing-btn-2:active { transform: translateY(1px); box-shadow: 0 1px 0 #d9ccb6; }
+
+/* ===== INSTALAR LA APP (installSheet.jsx) ===== */
+.inst-overlay{ z-index: 700; }
+.inst-modal{ width: min(460px, 100%); padding: 26px 26px 24px; }
+.inst-x{ position: absolute; top: 14px; right: 14px; }
+.inst-app{ display: flex; align-items: center; gap: 12px; margin-bottom: 18px; padding-right: 36px; }
+.inst-app-icon{ width: 52px; height: 52px; border-radius: 13px; background: var(--field); flex: 0 0 auto; }
+.inst-app-name{ font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+.inst-app-domain{ font-family: var(--font-mono); font-size: 11px; color: var(--tx-3); margin-top: 2px; }
+.inst-title{ font-family: var(--font-display); font-size: 23px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); margin: 0 0 6px; line-height: 1.15; }
+.inst-lead{ font-size: 14px; color: var(--tx-2); line-height: 1.55; margin: 0 0 16px; }
+.inst-actions{ margin: 4px 0 16px; }
+.inst-cta{ width: 100%; justify-content: center; min-height: 52px; font-size: 15.5px; text-decoration: none; gap: 9px; }
+.inst-steps{ display: grid; gap: 8px; margin-bottom: 14px; }
+.inst-step{ display: flex; align-items: center; gap: 12px; background: var(--field); border-radius: 14px; padding: 11px 12px; }
+.inst-step-n{ width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #F4EDE0; font-family: var(--font-mono); font-size: 12px; font-weight: 700; display: grid; place-items: center; flex: 0 0 auto; }
+.inst-step-body{ flex: 1; min-width: 0; }
+.inst-step-title{ font-size: 14.5px; color: var(--ink); line-height: 1.35; }
+.inst-step-title b{ font-weight: 700; }
+.inst-step-sub{ font-size: 12px; color: var(--tx-2); line-height: 1.45; margin-top: 2px; }
+.inst-step-ic{ width: 40px; height: 40px; border-radius: 11px; background: var(--card); border: 1px solid var(--line); color: var(--org); display: grid; place-items: center; flex: 0 0 auto; box-shadow: 0 2px 0 #e0d5c3; }
+.inst-glyph{ display: inline-grid; place-items: center; width: 24px; height: 20px; margin: 0 1px; vertical-align: -5px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); }
+.inst-note{ font-size: 12.5px; color: var(--tx-2); line-height: 1.5; margin: 2px 2px 12px; }
+.inst-note b{ color: var(--ink); }
+.inst-link{ display: flex; gap: 8px; margin-top: 8px; }
+.inst-link input{ flex: 1; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; font-family: var(--font-mono); font-size: 12px; color: var(--ink); }
+.inst-link button{ display: inline-flex; align-items: center; gap: 6px; background: var(--ink); color: #F4EDE0; border: none; border-radius: 11px; padding: 0 14px; font-family: var(--font-body); font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 0 var(--ink-2); flex: 0 0 auto; }
+.inst-link button svg{ color: var(--org-2); }
+.inst-link button:active{ transform: translateY(1px); box-shadow: 0 2px 0 var(--ink-2); }
+.inst-more{ font-size: 12.5px; color: var(--tx-2); }
+.inst-more summary{ cursor: pointer; color: var(--org-deep); font-weight: 600; padding: 4px 2px; }
+.inst-more-body{ padding: 6px 2px 2px; line-height: 1.5; }
+.inst-qr{ display: flex; align-items: center; gap: 14px; background: var(--field); border-radius: 14px; padding: 12px; margin-top: 4px; }
+.inst-qr img{ width: 118px; height: 118px; border-radius: 8px; flex: 0 0 auto; background: #FCFAF4; }
+.inst-qr-title{ font-size: 14.5px; font-weight: 700; color: var(--ink); margin-bottom: 3px; }
+.inst-qr-sub{ font-size: 12.5px; color: var(--tx-2); line-height: 1.45; }
+@media (max-width: 600px){
+  /* en el celu sube desde abajo, como una hoja nativa */
+  .overlay.inst-overlay{ place-items: end center; padding: 0; }
+  .overlay.inst-overlay .inst-modal{ width: 100%; max-height: 92dvh; border-radius: 22px 22px 0 0; padding: 22px 18px calc(20px + env(safe-area-inset-bottom)); animation: inst-up .28s cubic-bezier(.2,.8,.2,1) both; }
+}
+@keyframes inst-up{ from{ transform: translateY(48px); opacity: 0; } to{ transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce){ .overlay.inst-overlay .inst-modal{ animation: none; } }
 
 /* ===== LOGIN / ONBOARDING / CONFIRM EMAIL (Fase 7) ===== */
 .auth-root{
