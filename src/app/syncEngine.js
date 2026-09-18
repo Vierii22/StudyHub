@@ -58,6 +58,12 @@ function formatDateToDue(dateStr) {
   return `${parseInt(d)}/${parseInt(m)}`;
 }
 
+/* hora planeada de una tarea (franja = número de hora) → "HH:00" del evento.
+   undefined = no tocar la hora que tenga el evento. */
+const horaDeTarea = (task) => typeof task.franja === "number"
+  ? `${String(task.franja).padStart(2, "0")}:00`
+  : (task.franja === null ? "" : undefined);
+
 /* ── syncTaskToCalendar ──────────────────────────────────── */
 export function syncTaskToCalendar(task, data, set) {
   // Validaciones
@@ -75,7 +81,7 @@ export function syncTaskToCalendar(task, data, set) {
       // Actualizar evento existente
       set(s => {
         const evt = s.events?.find(e => e.id === mappedEventId);
-        if (evt) { evt.date = eventDate; evt.title = task.t; }
+        if (evt) { evt.date = eventDate; evt.title = task.t; const h = horaDeTarea(task); if (h !== undefined) evt.time = h; }
       });
       return;
     }
@@ -94,6 +100,7 @@ export function syncTaskToCalendar(task, data, set) {
     date: eventDate,
     color: task.prio === "alta" ? "#B8461A" : task.prio === "baja" ? "#7E8A4F" : "#C68A2E",
     taskId: task.id,
+    time: horaDeTarea(task) || "",
   };
 
   set(s => {

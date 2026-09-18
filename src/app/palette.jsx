@@ -144,7 +144,7 @@ const Palette = ({ onNav, onClose }) => {
       paddingTop: "13vh",
     }} onClick={onClose}>
       <div style={{
-        width: "min(640px,95vw)", background: "var(--surface-1)",
+        width: "min(640px,95vw)", background: "var(--card)",
         border: "1px solid var(--line-2)", borderRadius: "var(--r-xl)",
         boxShadow: "0 32px 80px -12px rgba(0,0,0,.7)",
         overflow: "hidden",
@@ -182,12 +182,12 @@ const Palette = ({ onNav, onClose }) => {
               style={{
                 display: "flex", alignItems: "center", gap: 13,
                 padding: "11px 20px", cursor: "pointer",
-                background: sel === i ? "var(--surface-2)" : "transparent",
+                background: sel === i ? "var(--field)" : "transparent",
                 borderRadius: 8, margin: "0 8px",
                 transition: "background .1s",
               }}
             >
-              <div style={{ width: 32, height: 32, borderRadius: 9, background: "var(--surface-2)", display: "grid", placeItems: "center", flex: "0 0 auto", border: "1px solid var(--line)" }}>
+              <div style={{ width: 32, height: 32, borderRadius: 9, background: "var(--field)", display: "grid", placeItems: "center", flex: "0 0 auto", border: "1px solid var(--line)" }}>
                 <Icon name={item.icon} size={15} color={typeColor[item.type] || "var(--tx-2)"} />
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>

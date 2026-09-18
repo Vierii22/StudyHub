@@ -64,7 +64,7 @@ const StarRating = ({ value = 0, onChange }) => (
 const Cover = ({ title, icon }) => (
   <div className="ocio-cover" style={{
     width: "100%", aspectRatio: "2/3", borderRadius: 12, background: "var(--field)",
-    display: "grid", placeItems: "center", color: "var(--soft)", overflow: "hidden",
+    display: "grid", placeItems: "center", color: "var(--tx-2)", overflow: "hidden",
   }}>
     <Icon name={icon} size={30} />
   </div>

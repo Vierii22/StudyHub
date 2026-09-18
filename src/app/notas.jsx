@@ -85,7 +85,7 @@ const EvalConfigModal = ({ subject, onClose, onSave }) => {
 };
 
 /* ---------- tarjeta de una materia ---------- */
-const GRADE_INPUT_STYLE = { background: "var(--field)", border: "1px solid var(--line)", borderRadius: 9, padding: "8px 10px", color: "var(--soft)", fontFamily: "var(--font-body)", fontSize: 14, fontWeight: 600, width: "100%" };
+const GRADE_INPUT_STYLE = { background: "var(--field)", border: "1px solid var(--line)", borderRadius: 9, padding: "8px 10px", color: "var(--tx-2)", fontFamily: "var(--font-body)", fontSize: 14, fontWeight: 600, width: "100%" };
 
 const SubjectNoteCard = ({ s, onGrade, onPromoManual, onOpenConfig }) => {
   const ev = s.eval || DEFAULT_EVAL;
@@ -168,8 +168,9 @@ const SubjectNoteCard = ({ s, onGrade, onPromoManual, onOpenConfig }) => {
 const CONFETTI_COLORS = ["#D9551F", "#F4A94E", "#3A332B", "#639922", "#96360F"];
 
 const Celebration = ({ info, onClose }) => {
-  if (!info) return null;
-  const isPromo = info.type === "promocionada";
+  /* el hook va ANTES del return condicional (reglas de React): hoy no rompía
+     porque sin festejo no corría ningún hook, pero agregar otro arriba lo hacía
+     reventar justo al aprobar una materia */
   const pieces = React.useMemo(() => Array.from({ length: 26 }, (_, i) => ({
     left: Math.random() * 100,
     delay: Math.random() * 0.5,
@@ -178,6 +179,9 @@ const Celebration = ({ info, onClose }) => {
     rot: Math.random() * 360,
     size: 6 + Math.random() * 6,
   })), [info]);
+
+  if (!info) return null;
+  const isPromo = info.type === "promocionada";
 
   return (
     <div className="cele-overlay" onClick={onClose}>

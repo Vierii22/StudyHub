@@ -6,17 +6,21 @@ import { buildSystemPrompt } from './aiPrompt.js';
 import { askAI } from './aiClient.js';
 import { parseActions, applyActions, needsConfirm } from './chatActions.js';
 import { ConfirmItem } from './actionReview.jsx';
+import { eventosDelDia } from './calendario.jsx';
 
 const COACH_POSE = { alta: "vamos", media: "vamos", baja: "idea", cero: "contento" };
 
 /* ============================================================
    COACH — "¿Y ahora qué?"
    Motor de recomendación determinístico: analiza parciales
-   próximos, tareas (prioridad/vencimiento), energía de la
-   mañana y hora del día. Sin IA, sin red — funciona siempre.
+   próximos, tareas (prioridad/vencimiento) y hora del día. Sin IA, sin red — funciona siempre.
    ============================================================ */
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
+/* fecha LOCAL (antes era UTC: en Argentina, desde las 21 h "hoy" ya daba
+   mañana y la tarjeta HOY mostraba los eventos del día siguiente) */
+const todayISO = todayLocal;
+const mananaISO = () => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const horaTxt = (f) => typeof f === "number" ? `${String(f).padStart(2, "0")}:00` : "";
 
 /* Eventos tipo examen en los próximos N días, con días restantes */
 function upcomingExams(data, maxDays = 14) {
@@ -43,14 +47,23 @@ function examSubject(exam, subjects) {
 function getNextAction(data) {
   const now = new Date();
   const hour = now.getHours();
-  const today = todayISO();
   const tasks = getAllTasks(data).filter(t => !t.done);
   const subjects = data.subjects || [];
   const exams = upcomingExams(data);
 
-  /* energía de hoy (del registro matutino) */
-  const m = (data.morning || [])[0];
-  const lowEnergy = m && (m.isoDate === today) && ((m.energy != null && m.energy <= 2) || (Number(m.sleep) > 0 && Number(m.sleep) < 6));
+  /* 0. Cuenta nueva: sin materias no hay nada que recomendar todavía — el
+     paso que falta es cargarlas. Antes caía en "Todo al día, descansá", con
+     dos botones que llevaban a pantallas vacías: justo el peor mensaje en el
+     momento en que alguien recién se registra. */
+  if (subjects.length === 0) {
+    return {
+      icon: "layers", urgency: "alta",
+      title: "Cargá tus materias",
+      reason: "Es el primer paso: con tus materias, StudyHub te arma los parciales, el calendario y qué estudiar cada día. Son dos minutos.",
+      cta: { label: "Cargar materias", nav: "facultad" },
+      alt: tasks.length ? { label: "Ver mis tareas", nav: "tareas" } : null,
+    };
+  }
 
   /* puntuar tareas */
   const prioW = { alta: 30, media: 15, baja: 5 };
@@ -108,21 +121,22 @@ function getNextAction(data) {
       reason: [
         why.length ? `Prioridad: ${why.join(" · ")}.` : `Es tu tarea de prioridad ${t.prio}.`,
         subj ? `Materia: ${subj.name}.` : "",
-        lowEnergy ? "Dormiste poco — hacé solo esta y cortá sin culpa." : "Arrancá por esta y la sacás.",
+        "Arrancá por esta y la sacás.",
       ].filter(Boolean).join(" "),
       cta: { label: "Ir a mis tareas", nav: "tareas" },
       alt: subj ? { label: `Abrir ${subj.name}`, nav: "facultad" } : null,
     };
   }
 
-  /* 4. Baja energía + noche → cerrar el día */
-  if (lowEnergy && hour >= 21) {
+  /* 4. De noche y sin nada para mañana → el ritual de planear mañana */
+  const manana = mananaISO();
+  if (hour >= 19 && !tasks.some(t => t.dueDate === manana)) {
     return {
-      icon: "moon", urgency: "baja",
-      title: "Cerrá el día",
-      reason: "Energía baja y ya es tarde. Anotá lo de mañana en el diario, revisá la agenda y descansá — mañana rendís el doble.",
-      cta: { label: "Abrir diario", nav: "diario" },
-      alt: { label: "Ver agenda", nav: "calendario" },
+      icon: "moon", urgency: "media",
+      title: "Planeá mañana",
+      reason: "Antes de dormir: elegí qué hacés mañana y a qué hora. Es un minuto y arrancás el día sin pensar.",
+      cta: { label: "Planear mañana", nav: "manana" },
+      alt: { label: "Ver calendario", nav: "calendario" },
     };
   }
 
@@ -275,12 +289,19 @@ const CaptureBar = ({ data }) => {
    ============================================================ */
 const TodayTimeline = ({ data, set, onNav }) => {
   const today = todayISO();
-  const events = (data.events || []).filter(e => e.date === today);
-  const tasks = getAllTasks(data).filter(t => t.due === "Hoy");
+  /* todo lo del calendario de hoy: eventos, clases del horario, bloques de estudio, repetidos */
+  const events = eventosDelDia(today, data).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
+  /* tareas de hoy: antes solo las que decían literalmente "Hoy" — una tarea
+     ubicada para hoy desde un planificador (guardada como "18/9") no aparecía */
+  const tasks = getAllTasks(data).filter(t => t.dueDate === today || t.due === "Hoy")
+    .sort((a, b) => (horaTxt(a.franja) || "99").localeCompare(horaTxt(b.franja) || "99"));
   const exams = upcomingExams(data, 14).filter(e => e.days > 0);
+  const tarde = new Date().getHours() >= 16;
 
+  /* tildar una tarea DONDE viva (global o adentro de una materia) */
   const toggleTask = (id) => set(s => {
-    const t = s.tasks.find(x => x.id === id);
+    const t = (s.tasks || []).find(x => x.id === id)
+      || (s.subjects || []).flatMap(sub => sub.lists?.tareas || []).find(x => x.id === id);
     if (t) { t.done = !t.done; t.status = t.done ? "lista" : "pendiente"; t.completedAt = t.done ? todayLocal() : null; }
   });
 
@@ -292,9 +313,14 @@ const TodayTimeline = ({ data, set, onNav }) => {
         <div className="mono" style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <Icon name="calendar" size={13} /> HOY
         </div>
-        <button className="btn-soft" style={{ padding: "8px 12px", fontSize: 11.5, minHeight: 36 }} onClick={() => onNav("planner")}>
-          <Icon name="target" size={12} /> Organizar semana
-        </button>
+        <div className="row" style={{ gap: 6 }}>
+          <button className="btn-soft" style={{ padding: "8px 12px", fontSize: 11.5, minHeight: 36 }} onClick={() => onNav(tarde ? "manana" : "armar-hoy")}>
+            <Icon name={tarde ? "moon" : "sun"} size={12} /> {tarde ? "Planear mañana" : "Armar mi día"}
+          </button>
+          <button className="btn-soft" style={{ padding: "8px 12px", fontSize: 11.5, minHeight: 36 }} onClick={() => onNav("planner")} title="Organizar la semana">
+            <Icon name="target" size={12} /> Semana
+          </button>
+        </div>
       </div>
 
       {empty && (
@@ -305,22 +331,22 @@ const TodayTimeline = ({ data, set, onNav }) => {
 
       {events.map(e => (
         <div key={e.id} className="tl-item">
-          <span className="tl-dot" style={{ background: e.color || "var(--violet)" }}></span>
+          <span className="tl-dot" style={{ background: e.color || "var(--org)" }}></span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="tl-text" style={{ fontSize: 13.5, fontWeight: 600 }}>{e.title}</div>
             {e.desc && <div className="small" style={{ fontSize: 11.5, marginTop: 2 }}>{e.desc}</div>}
           </div>
-          <span className="mono" style={{ fontSize: 9.5, color: "var(--tx-3)" }}>EVENTO</span>
+          <span className="mono" style={{ fontSize: 9.5, color: "var(--tx-3)" }}>{e.time || (e.kind === "clase" ? "CLASE" : "EVENTO")}</span>
         </div>
       ))}
 
       {tasks.map(t => (
         <div key={t.id} className={`tl-item${t.done ? " tl-done" : ""}`} style={{ cursor: "pointer" }} onClick={() => toggleTask(t.id)}>
-          <div className="cbox" style={{ width: 17, height: 17, marginTop: 2, ...(t.done ? { background: "var(--violet)", borderColor: "var(--violet)" } : {}) }}>
+          <div className="cbox" style={{ width: 17, height: 17, marginTop: 2, ...(t.done ? { background: "var(--org)", borderColor: "var(--org)" } : {}) }}>
             {t.done && <Icon name="check" size={11} color="#fff" />}
           </div>
           <div className="tl-text" style={{ flex: 1, fontSize: 13.5, fontWeight: 500 }}>{t.t}</div>
-          <span className="mono" style={{ fontSize: 9.5, color: "var(--org)" }}>HOY</span>
+          <span className="mono" style={{ fontSize: 9.5, color: "var(--org)" }}>{horaTxt(t.franja) || "HOY"}</span>
         </div>
       ))}
 

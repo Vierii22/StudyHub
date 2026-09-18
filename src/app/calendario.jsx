@@ -277,7 +277,7 @@ const EventModal = ({ day, month, year, event, series, onClose }) => {
           <Seg opts={[{ id: "evento", label: "Evento" }, { id: "clase", label: "Clase" }, { id: "estudio", label: "Estudiar" }, { id: "parcial", label: "Parcial" }, { id: "entrega", label: "Entrega" }]}
             value={f.kind || "evento"} onChange={v => up("kind", v)} />
         </Field>
-        <div className="row" style={{ gap: 10, padding: "10px 14px", borderRadius: 10, background: f.important ? "var(--violet-soft)" : "var(--surface-2)", cursor: "pointer", transition: "background .15s", border: "1px solid " + (f.important ? "var(--violet-line)" : "transparent") }} onClick={() => up("important", !f.important)}>
+        <div className="row" style={{ gap: 10, padding: "10px 14px", borderRadius: 10, background: f.important ? "var(--org-soft)" : "var(--field)", cursor: "pointer", transition: "background .15s", border: "1px solid " + (f.important ? "var(--org-line)" : "transparent") }} onClick={() => up("important", !f.important)}>
           <div className={`cbox${f.important ? " on" : ""}`} style={{ flexShrink: 0 }}>{f.important && <Icon name="check" size={13} color="#fff" />}</div>
           <div>
             <div style={{ fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}><Icon name="star" size={13} color="var(--org)" /> Destacar el día</div>
@@ -294,7 +294,7 @@ const EventModal = ({ day, month, year, event, series, onClose }) => {
         )}
         <Field label="Descripción"><textarea className="input" rows={2} value={f.desc} onChange={e => up("desc", e.target.value)} /></Field>
         {!event && !series && repDows.length === 0 && (
-          <div className="row" style={{ gap: 10, padding: "10px 14px", borderRadius: 10, background: syncTask ? "var(--field)" : "var(--surface-2)", cursor: "pointer", transition: "background .15s" }} onClick={() => setSyncTask(v => !v)}>
+          <div className="row" style={{ gap: 10, padding: "10px 14px", borderRadius: 10, background: syncTask ? "var(--field)" : "var(--field)", cursor: "pointer", transition: "background .15s" }} onClick={() => setSyncTask(v => !v)}>
             <div className={`cbox${syncTask ? " on" : ""}`} style={{ flexShrink: 0 }}>{syncTask && <Icon name="check" size={13} color="#fff" />}</div>
             <div>
               <div style={{ fontSize: 13, fontWeight: 500 }}>Agregar también a Tareas</div>
@@ -457,7 +457,7 @@ const MonthView = ({ viewDate, events, subjects, onDay, onEvent }) => {
               <div style={{ display: "grid", gap: 3, marginTop: 4 }}>
                 {rest.slice(0, 2).map(e => (
                   <div key={e.id} onClick={ev => { ev.stopPropagation(); onEvent(e); }} className="row" style={{ gap: 4, alignItems: "center", fontSize: 10, overflow: "hidden" }}>
-                    <span style={{ width: 5, height: 5, borderRadius: 99, flex: "0 0 auto", background: e.kind === "estudio" ? "var(--org)" : e.kind === "clase" ? "var(--soft)" : e.color }} />
+                    <span style={{ width: 5, height: 5, borderRadius: 99, flex: "0 0 auto", background: e.kind === "estudio" ? "var(--org)" : e.kind === "clase" ? "var(--tx-2)" : e.color }} />
                     <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--tx-2)" }}>{e.title}</span>
                   </div>
                 ))}
@@ -746,4 +746,17 @@ const Calendario = ({ onOpenSubjectPlanner }) => {
   );
 };
 
-export { Calendario };
+/* Todo lo que el calendario muestra un día puntual: eventos guardados,
+   bloques de estudio, repetidos y clases. Sin los eventos que son copia de
+   una tarea (esa tarea ya se muestra como tarea). Lo usa "Planear mañana". */
+function eventosDelDia(iso, data) {
+  const deTareas = new Set(Object.values(data.taskCalendarMap || {}));
+  return [
+    ...(data.events || []).filter(e => !e.taskId && !deTareas.has(e.id)),
+    ...deriveStudyEvents(data.subjects),
+    ...deriveRecurringEvents(data.recurringEvents),
+    ...deriveClassEvents(data.subjects),
+  ].filter(e => e.date === iso);
+}
+
+export { Calendario, eventosDelDia };

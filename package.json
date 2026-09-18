@@ -9,7 +9,9 @@
     "build:bundle": "node scripts/build-jsx.js",
     "usuarios": "node scripts/usuarios.mjs",
     "feedback": "node scripts/feedback.mjs",
-    "test-ia": "node scripts/test-ia.mjs"
+    "test-ia": "node scripts/test-ia.mjs",
+    "seguridad": "node scripts/seguridad.mjs",
+    "test-agenda": "node scripts/test-agenda.mjs"
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",

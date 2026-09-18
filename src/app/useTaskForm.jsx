@@ -169,7 +169,7 @@ export function TaskFormModal({ hook }) {
         <Field label="Fecha límite">
           <DatePicker value={form.dueDate || ""} onChange={handleDateChange} placeholder="Sin fecha" />
           {form.due && form.due !== "—" && form.due !== "" && (
-            <div className="mono" style={{ fontSize: 10, marginTop: 5, color: "var(--violet-hi)" }}>
+            <div className="mono" style={{ fontSize: 10, marginTop: 5, color: "var(--org-hi)" }}>
               🗓 Se va a crear un evento en el Calendario
             </div>
           )}

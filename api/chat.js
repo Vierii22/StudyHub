@@ -1,5 +1,7 @@
 // Proxy a Gemini. Requiere sesión válida de Supabase: sin login no se
 // puede usar (antes cualquiera con curl gastaba nuestra cuota de Gemini).
+// Cada rechazo queda en el registro de seguridad (api/_seguridad.js).
+const { registrar } = require('./_seguridad');
 const ALLOWED_ORIGINS = [
   'https://studyhub.com.ar',
   'https://www.studyhub.com.ar',
@@ -83,24 +85,37 @@ module.exports = async function handler(req, res) {
   res.setHeader('Vary', 'Origin');
 
   if (req.method === 'OPTIONS') return res.status(200).end();
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== 'POST') {
+    await registrar(req, 'metodo_no_permitido', {});
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
 
   // El Origin se puede falsificar fuera del navegador, por eso lo que
   // realmente protege es el token de abajo. Esto solo frena al navegador.
-  if (origin && !allowed) return res.status(403).json({ error: 'Origen no autorizado' });
+  if (origin && !allowed) {
+    await registrar(req, 'origen_no_autorizado', { origen: origin.slice(0, 120) });
+    return res.status(403).json({ error: 'Origen no autorizado' });
+  }
 
   const auth = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
   const userId = await getUserId(token);
-  if (!userId) return res.status(401).json({ error: 'Necesitás iniciar sesión para usar la IA.' });
+  if (!userId) {
+    await registrar(req, 'sin_sesion', { conToken: !!token });
+    return res.status(401).json({ error: 'Necesitás iniciar sesión para usar la IA.' });
+  }
 
   if (await rateLimited(userId)) {
+    await registrar(req, 'limite_ia', { usuario: userId });
     return res.status(429).json({ error: 'Estás yendo muy rápido. Esperá unos minutos.' });
   }
 
   const { messages, systemPrompt } = req.body || {};
   if (!Array.isArray(messages) || !messages.length) return res.status(400).json({ error: 'Bad request' });
-  if (messages.length > MAX_MESSAGES) return res.status(413).json({ error: 'Conversación demasiado larga.' });
+  if (messages.length > MAX_MESSAGES) {
+    await registrar(req, 'pedido_gigante', { usuario: userId, mensajes: messages.length });
+    return res.status(413).json({ error: 'Conversación demasiado larga.' });
+  }
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return res.status(500).json({ error: 'API key no configurada.' });
@@ -114,7 +129,10 @@ module.exports = async function handler(req, res) {
       }));
 
     const total = contents.reduce((n, c) => n + c.parts[0].text.length, 0);
-    if (total > MAX_CHARS) return res.status(413).json({ error: 'Mensaje demasiado largo.' });
+    if (total > MAX_CHARS) {
+      await registrar(req, 'pedido_gigante', { usuario: userId, caracteres: total });
+      return res.status(413).json({ error: 'Mensaje demasiado largo.' });
+    }
 
     if (!contents.length || contents[0].role !== 'user') {
       return res.status(400).json({ error: 'El primer mensaje debe ser del usuario' });

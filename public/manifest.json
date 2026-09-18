@@ -2,7 +2,7 @@
   "id": "/",
   "name": "StudyHub",
   "short_name": "StudyHub",
-  "description": "Tu app de productividad para estudiar mejor",
+  "description": "Organizá la facultad: materias, parciales, tareas y tu día planeado hora por hora, con avisos y ayuda de IA.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -93,5 +93,28 @@
     "education",
     "productivity"
   ],
-  "lang": "es-AR"
+  "lang": "es-AR",
+  "screenshots": [
+    {
+      "src": "/screenshots/hoy.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Tu día: qué hacer ahora, lo de hoy y los parciales que se vienen"
+    },
+    {
+      "src": "/screenshots/manana.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Planeá mañana: qué hacés y a qué hora, en un minuto"
+    },
+    {
+      "src": "/screenshots/calendario.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Calendario con tus clases, parciales y bloques de estudio"
+    }
+  ]
 }

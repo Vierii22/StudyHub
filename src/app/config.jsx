@@ -218,7 +218,7 @@ const ConfigSection = ({ onLogout, initialTab }) => {
                       padding: "12px 10px",
                       borderRadius: 12,
                       border: `1.5px solid ${p.role === r.id ? "var(--org)" : "var(--line-2)"}`,
-                      background: p.role === r.id ? "var(--field)" : "var(--surface-2)",
+                      background: p.role === r.id ? "var(--field)" : "var(--field)",
                       cursor: "pointer",
                       textAlign: "center",
                       transition: "all .15s",
@@ -266,7 +266,7 @@ const ConfigSection = ({ onLogout, initialTab }) => {
             </div>
 
             <div style={{ marginTop: 20, display: "flex", gap: 18, flexWrap: "wrap" }}>
-              <span className="link" style={{ color: "var(--tx-3)", fontSize: 13 }} onClick={() => { set(s => { s.settings = { uiScale: 40 }; }); toast("Preferencias restablecidas"); }}>
+              <span className="link" style={{ color: "var(--tx-3)", fontSize: 13 }} onClick={() => { set(s => { s.settings = {}; }); toast("Preferencias restablecidas"); }}>
                 Restablecer preferencias
               </span>
               <span className="link" style={{ color: "var(--org-deep)", fontSize: 13 }} onClick={deleteAllData}>
@@ -280,7 +280,7 @@ const ConfigSection = ({ onLogout, initialTab }) => {
             <div className="row" style={{ gap: 14, alignItems: "center" }}>
               <img src="/assets/icon.png" alt="" className="tb-logo" style={{ width: 40, height: 40, borderRadius: 11 }} />
               <div>
-                <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 20 }}><span style={{ color: "var(--soft)", fontWeight: 500 }}>study</span>hub<span style={{ color: "var(--org)" }}>.</span></div>
+                <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 20 }}><span style={{ color: "var(--tx-2)", fontWeight: 500 }}>study</span>hub<span style={{ color: "var(--org)" }}>.</span></div>
                 <div className="small" style={{ marginTop: 4, maxWidth: 420, textWrap: "pretty" }}>
                   Tu facultad, calendario, notas y progreso — todo en un solo lugar, con tu asistente.
                 </div>

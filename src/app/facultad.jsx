@@ -77,7 +77,7 @@ const SubjectFiles = ({ files = [], onChange, accent = "#D9551F" }) => {
         onDragOver={e => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={e => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}
-        style={{ display: "flex", alignItems: "center", gap: 13, padding: "16px 18px", borderRadius: "var(--r-lg)", border: "1.5px dashed " + (over ? accent : "var(--line-2)"), background: over ? accent + "12" : "var(--surface-2)", cursor: busy ? "wait" : "pointer", opacity: busy ? 0.7 : 1, transition: "all .15s ease" }}>
+        style={{ display: "flex", alignItems: "center", gap: 13, padding: "16px 18px", borderRadius: "var(--r-lg)", border: "1.5px dashed " + (over ? accent : "var(--line-2)"), background: over ? accent + "12" : "var(--field)", cursor: busy ? "wait" : "pointer", opacity: busy ? 0.7 : 1, transition: "all .15s ease" }}>
         <span style={{ width: 40, height: 40, borderRadius: 11, background: accent + "22", color: accent, display: "grid", placeItems: "center", flex: "0 0 auto" }}><Icon name={busy ? "clock" : "upload"} size={19} /></span>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 13.5, fontWeight: 600 }}>{busy ? "Subiendo…" : "Subir material"}</div>
@@ -106,7 +106,7 @@ const SubjectFiles = ({ files = [], onChange, accent = "#D9551F" }) => {
 
 /* ---------- pieza reutilizable: caja cálida (nunca oscura) ---------- */
 const warmField = (active) => ({
-  width: "100%", background: "var(--field)", color: "var(--soft)",
+  width: "100%", background: "var(--field)", color: "var(--tx-2)",
   border: "1.5px solid " + (active ? "var(--org)" : "var(--line)"),
   borderRadius: 10, padding: "10px 13px", fontFamily: "var(--font-body)", fontSize: 13.5,
 });
@@ -155,7 +155,7 @@ const TemarioEditor = ({ items = [], onChange }) => {
           {items.map((it, i) => (
             <div key={it.id} className="row" style={{ gap: 8, alignItems: "center", background: "var(--field)", borderRadius: 9, padding: "8px 10px" }}>
               <span style={{ color: "var(--tx-3)", flex: "0 0 auto", display: "flex" }}><Icon name="dots" size={14} /></span>
-              <span style={{ flex: 1, fontSize: 13.5, color: "var(--soft)" }}>{it.t}</span>
+              <span style={{ flex: 1, fontSize: 13.5, color: "var(--tx-2)" }}>{it.t}</span>
               <span onClick={() => move(i, -1)} style={{ cursor: "pointer", color: "var(--tx-3)", display: "flex" }}><Icon name="chevL" size={13} style={{ transform: "rotate(90deg)" }} /></span>
               <span onClick={() => move(i, 1)} style={{ cursor: "pointer", color: "var(--tx-3)", display: "flex" }}><Icon name="chevL" size={13} style={{ transform: "rotate(-90deg)" }} /></span>
               <span onClick={() => remove(i)} style={{ cursor: "pointer", color: "var(--tx-3)", display: "flex" }}><Icon name="x" size={14} /></span>

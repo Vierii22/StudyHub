@@ -171,7 +171,7 @@ const CorrelLines = ({ subjects, positions }) => {
     <svg width={maxX} height={maxY} style={{ position: "absolute", top: 0, left: 0, pointerEvents: "none" }}>
       {lines.map(l => (
         <line key={l.key} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2}
-          stroke="var(--soft)" strokeWidth="1.5" strokeDasharray={l.dashed ? "5,4" : "none"} opacity="0.55" />
+          stroke="var(--tx-2)" strokeWidth="1.5" strokeDasharray={l.dashed ? "5,4" : "none"} opacity="0.55" />
       ))}
     </svg>
   );

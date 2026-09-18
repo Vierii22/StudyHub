@@ -82,7 +82,7 @@ const FeedbackWidget = ({ section }) => {
               className="fb-type"
               style={{
                 borderColor: type === t.id ? t.color : "var(--line-2)",
-                background: type === t.id ? t.color + "1c" : "var(--surface-2)",
+                background: type === t.id ? t.color + "1c" : "var(--field)",
                 color: type === t.id ? t.color : "var(--tx-2)",
               }}>
               <Icon name={t.icon} size={22} />

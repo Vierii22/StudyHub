@@ -16,7 +16,7 @@ import { DatePicker, Modal, Field, Btn } from './ui.jsx';
 const stateColor = (it) => (it.repasos > 0) ? "#639922" : it.estudiado ? "var(--ink)" : it.resumido ? "var(--org)" : "#cfc3ae";
 
 const Card = ({ children, style }) => (
-  <div style={{ background: "var(--surface-1)", border: "1px solid var(--line)", borderRadius: 16, padding: "16px 18px", boxShadow: "0 2px 0 #e0d5c3, 0 6px 14px rgba(58,51,43,.05)", ...style }}>{children}</div>
+  <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 16, padding: "16px 18px", boxShadow: "0 2px 0 #e0d5c3, 0 6px 14px rgba(58,51,43,.05)", ...style }}>{children}</div>
 );
 
 const CardTitle = ({ icon, children, right }) => (
@@ -68,7 +68,7 @@ const TemaDetail = ({ subject, tema, onBack, onUpdate }) => (
         onChange={e => onUpdate({ explicacion: e.target.value })}
         placeholder="Explicalo con tus palabras — te va a servir para repasar después…"
         rows={6}
-        style={{ width: "100%", background: "var(--field)", border: "1px solid var(--line)", borderRadius: 11, padding: "12px 14px", fontSize: 14, color: "var(--soft)", fontFamily: "var(--font-body)", lineHeight: 1.6, resize: "vertical" }} />
+        style={{ width: "100%", background: "var(--field)", border: "1px solid var(--line)", borderRadius: 11, padding: "12px 14px", fontSize: 14, color: "var(--tx-2)", fontFamily: "var(--font-body)", lineHeight: 1.6, resize: "vertical" }} />
     </Card>
 
     <Card style={{ marginBottom: 14 }}>
@@ -77,7 +77,7 @@ const TemaDetail = ({ subject, tema, onBack, onUpdate }) => (
       {(tema.videos || []).map((v, i) => (
         <div key={v.id || i} style={{ display: "flex", alignItems: "center", gap: 9, padding: "7px 0", borderBottom: "1px solid #eee4d4" }}>
           <Icon name="play" size={13} color="var(--org)" />
-          <a href={v.url?.startsWith("http") ? v.url : "https://" + v.url} target="_blank" rel="noreferrer" style={{ flex: 1, fontSize: 13.5, color: "var(--soft)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.url}</a>
+          <a href={v.url?.startsWith("http") ? v.url : "https://" + v.url} target="_blank" rel="noreferrer" style={{ flex: 1, fontSize: 13.5, color: "var(--tx-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.url}</a>
           <span onClick={() => onUpdate({ videos: (tema.videos || []).filter((_, j) => j !== i) })} style={{ cursor: "pointer", color: "var(--tx-3)" }}><Icon name="x" size={13} /></span>
         </div>
       ))}
@@ -342,7 +342,7 @@ const EditParcialModal = ({ item, onClose, onSave, onDelete }) => {
       <div style={{ display: "grid", gap: 14 }}>
         <Field label="Título *"><input className="input" value={t} onChange={e => setT(e.target.value)} autoFocus /></Field>
         <Field label="Fecha" hint="opcional"><DatePicker value={date} onChange={setDate} placeholder="Sin fecha" /></Field>
-        <div className="row" style={{ gap: 10, padding: "10px 14px", borderRadius: 10, background: important ? "var(--field)" : "var(--surface-2)", cursor: "pointer", transition: "background .15s" }} onClick={() => setImportant(v => !v)}>
+        <div className="row" style={{ gap: 10, padding: "10px 14px", borderRadius: 10, background: important ? "var(--field)" : "var(--field)", cursor: "pointer", transition: "background .15s" }} onClick={() => setImportant(v => !v)}>
           <div className={`cbox${important ? " on" : ""}`} style={{ flexShrink: 0 }}>{important && <Icon name="check" size={13} color="#fff" />}</div>
           <div style={{ fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}><Icon name="star" size={13} color="var(--org)" /> Destacar en el calendario</div>
         </div>
@@ -555,7 +555,7 @@ const SubjectView = ({ subjectId, onBack, autoOpenPlanner, onPlannerConsumed }) 
           <CardTitle icon="pen">Anotaciones</CardTitle>
           {notas.length === 0 && <div style={{ fontSize: 13, color: "var(--tx-3)" }}>Sin anotaciones.</div>}
           {notas.map((it, i) => (
-            <div key={it.id || i} style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "6px 0", fontSize: 13.5, color: "var(--soft)", lineHeight: 1.5 }}>
+            <div key={it.id || i} style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "6px 0", fontSize: 13.5, color: "var(--tx-2)", lineHeight: 1.5 }}>
               <span style={{ color: "var(--org)", fontWeight: 700 }}>·</span>
               <span style={{ flex: 1 }}>{it.t}</span>
               <span onClick={() => setList("notas", notas.filter((_, j) => j !== i))} style={{ cursor: "pointer", color: "var(--tx-3)" }}><Icon name="x" size={13} /></span>
@@ -622,7 +622,7 @@ const SubjectView = ({ subjectId, onBack, autoOpenPlanner, onPlannerConsumed }) 
                             {subs.map(st => (
                               <div key={st.id} className="subt-row">
                                 <span className="subt-check" onClick={() => upSubtema(it.id, st.id, { done: !st.done })} style={{ borderColor: st.done ? "#639922" : "#c3b7a3", background: st.done ? "#639922" : "transparent" }}>{st.done && <Icon name="check" size={10} color="#fff" />}</span>
-                                <input className="subt-name" value={st.t} onChange={e => upSubtema(it.id, st.id, { t: e.target.value })} style={{ textDecoration: st.done ? "line-through" : "none", color: st.done ? "var(--tx-3)" : "var(--soft)" }} />
+                                <input className="subt-name" value={st.t} onChange={e => upSubtema(it.id, st.id, { t: e.target.value })} style={{ textDecoration: st.done ? "line-through" : "none", color: st.done ? "var(--tx-3)" : "var(--tx-2)" }} />
                                 <span className="subt-del" onClick={() => delSubtema(it.id, st.id)}><Icon name="x" size={12} /></span>
                               </div>
                             ))}
@@ -663,7 +663,7 @@ const SubjectView = ({ subjectId, onBack, autoOpenPlanner, onPlannerConsumed }) 
             </div>
           ))}
           {tps.map((it, i) => (
-            <div key={"t" + i} className="parcial-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", fontSize: 13.5, color: "var(--soft)", borderBottom: "1px solid #eee4d4" }}><span>TP · {it.t}</span><span onClick={() => setList("tps", tps.filter((_, j) => j !== i))} style={{ cursor: "pointer", color: "var(--tx-3)" }}><Icon name="x" size={12} /></span></div>
+            <div key={"t" + i} className="parcial-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", fontSize: 13.5, color: "var(--tx-2)", borderBottom: "1px solid #eee4d4" }}><span>TP · {it.t}</span><span onClick={() => setList("tps", tps.filter((_, j) => j !== i))} style={{ cursor: "pointer", color: "var(--tx-3)" }}><Icon name="x" size={12} /></span></div>
           ))}
           <div className="parcial-add">
             <input className="p-title" value={pTitle} placeholder="Parcial, TP o fecha…" onChange={e => setPTitle(e.target.value)} onKeyDown={e => e.key === "Enter" && addParcial()} />

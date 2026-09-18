@@ -5,19 +5,22 @@ import { supabase } from './supabase.js';
    Solo se sube a Supabase el dominio que realmente cambió.
    ============================================================ */
 export const DOMAIN_MAP = {
-  sh_profile:  ['profile', 'streak'],
-  sh_tasks:    ['tasks', 'taskCalendarMap', 'missions', 'inbox'],
-  sh_subjects: ['subjects'],
+  sh_profile:  ['profile'],
+  sh_tasks:    ['tasks', 'taskCalendarMap', 'inbox'],
+  /* "plan" (correlatividades) antes no estaba en NINGÚN dominio: vivía solo
+     en el navegador y se perdía al cambiar de celu o instalar la app */
+  sh_subjects: ['subjects', 'plan'],
   sh_calendar: ['events', 'recurringEvents'],
-  sh_diary:    ['journal', 'journalDraft', 'morning'],
-  sh_finance:  ['finance'],
   sh_settings: ['settings'],
-  sh_pomoLog:  ['pomoLog'],
-  sh_space:    ['space'],
-  sh_kitchen:  ['kitchen', 'shopping'],
-  sh_home:     ['home', 'ocio'],
-  sh_dash:     ['dashWidgets', 'dashSpans', 'dashNote', 'widgetConfig', 'bgImages'],
+  /* el nombre quedó de cuando también guardaba "casa" (función eliminada) */
+  sh_home:     ['ocio'],
 };
+
+/* dominios de funciones eliminadas (diario, finanzas, pomodoro, espacio,
+   cocina, widgets): ya no se leen ni se suben. Limpia sus marcas de tiempo. */
+for (const dk of ['sh_diary', 'sh_finance', 'sh_pomoLog', 'sh_space', 'sh_kitchen', 'sh_dash']) {
+  try { localStorage.removeItem('sh_ts_' + dk); } catch {}
+}
 
 /* Todas las claves de dominio */
 const DOMAIN_KEYS = Object.keys(DOMAIN_MAP);

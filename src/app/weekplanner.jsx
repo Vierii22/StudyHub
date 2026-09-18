@@ -28,6 +28,17 @@ function findTaskLocation(s, taskId) {
   return null;
 }
 
+/* cambia una tarea DONDE SEA que viva (global o adentro de una materia):
+   es el mismo dato que ve "Qué tengo que hacer" de la materia, no una copia */
+function mutateTaskIn(s, taskId, patch) {
+  const loc = findTaskLocation(s, taskId);
+  if (!loc) return;
+  const t = loc.kind === "global"
+    ? s.tasks.find(x => x.id === taskId)
+    : s.subjects.find(x => x.id === loc.subjectId)?.lists?.tareas?.find(x => x.id === taskId);
+  if (t) Object.assign(t, patch);
+}
+
 /* apariencia de la tarjeta — separada del "agarre" arrastrable para
    poder reusarla también en el DragOverlay (el fantasma que sigue al
    dedo/mouse). Antes el chip que se arrastraba era el elemento REAL de
@@ -101,14 +112,7 @@ const WeekPlanner = ({ onBack }) => {
 
   /* encuentra y muta la tarea DONDE SEA que viva de verdad (global o adentro de una materia) —
      así queda sincronizada con "Qué tengo que hacer" de esa materia, es el mismo dato */
-  const mutateTask = (s, taskId, patch) => {
-    const loc = findTaskLocation(s, taskId);
-    if (!loc) return;
-    const t = loc.kind === "global"
-      ? s.tasks.find(x => x.id === taskId)
-      : s.subjects.find(x => x.id === loc.subjectId)?.lists?.tareas?.find(x => x.id === taskId);
-    if (t) Object.assign(t, patch);
-  };
+  const mutateTask = mutateTaskIn;
 
   /* ubicar una tarea en día×franja: guarda fecha en la tarea real y sincroniza el evento del calendario */
   const placeTask = (taskId, iso, franja) => {
@@ -223,4 +227,4 @@ const WeekPlanner = ({ onBack }) => {
   );
 };
 
-export { WeekPlanner };
+export { WeekPlanner, mutateTaskIn };

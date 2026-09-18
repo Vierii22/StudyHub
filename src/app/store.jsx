@@ -14,7 +14,6 @@ const OLD_COLORS = ["#8b6dff","#3ecf9a","#e8639b","#4ec5e8","#e8b04e","#f0764e",
 const hashColor = (str) => COLORS[[...String(str || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 const warmColor = (color, seed) => (!color || OLD_COLORS.includes(color)) ? hashColor(seed) : color;
 const PRIO   = { alta: "#B8461A", media: "#C68A2E", baja: "#7E8A4F" };
-const STATUS = { pendiente: "Pendiente", progreso: "En progreso", lista: "Lista" };
 
 /* ── esquema de evaluación / notas del cuatrimestre ──────── */
 /* aprobaModo: "ambos" = cada parcial ≥ 4 por separado · "promedio" = el promedio de los parciales ≥ 4 (se puede compensar) */
@@ -52,7 +51,10 @@ function deriveEstado(s) {
   /* ¿aprobó la cursada (regularizó)? según modo: los 2 sí o sí, o promediando */
   const cursadaOK = allParciales && (aprobaModo === "promedio" ? avg >= PASSING : parcialVals.every(v => v >= PASSING));
 
-  if (promo.on && promo.mode !== "manual" && cursadaOK) {
+  /* Promocionar exige no tener ningún parcial desaprobado (vale la nota del
+     recuperatorio si lo rindió). Antes, "promediando", un 10-10-1 daba
+     promedio 7 y cargar ese 1 disparaba el festejo de "¡Promocionada!". */
+  if (promo.on && promo.mode !== "manual" && cursadaOK && !anyFail) {
     const thr = promo.threshold ?? 7;
     const meets = promo.mode === "parciales" ? parcialVals.every(v => v >= thr) : avg >= thr;
     if (meets) return "promocionada";
@@ -112,69 +114,23 @@ function deriveCourseStatus(subject, allSubjects) {
 /* SEED vacío — sólo estructura, sin datos de demo */
 const SEED = {
   profile: { name: "", initial: "", role: "uni", uni: "", career: "", year: "1", email: "", photo: null, hubby: false },
-  streak: 0,
   subjects: [],
   tasks: [],
-  missions: [],
   events: [],
   recurringEvents: [], /* eventos que se repiten (ej: "todos los miércoles") — UNA serie, no N eventos sueltos */
   inbox: [],             /* bandeja "lo que se me ocurre": {id, t, created, done} — se vacía ordenándola, no borrándola */
-  journal: [],
-  journalDraft: "",
-  morning: [],
-  kitchen:  { heladera: [], almacen: [], freezer: [] },
-  shopping: [],
-  finance:  { budget: 200000, expenses: [] },
-  home: [],
   ocio: { pelis: [], series: [], juegos: [] },
   plan: { subjects: [] }, /* mapa de correlatividades — BETA (Fase 10) */
-  pomoLog: [],           /* [{ date:"YYYY-MM-DD", mins:number }] */
-  dashWidgets: ["tareas","agenda","racha","completas","ring","materias","horas"],
-  dashSpans: {},
-  dashNote: "",
-  widgetConfig: {},      /* { sectionId: { widgetKey: { colorOn, color, photoOn, photos[] } } } */
-  bgImages: {},          /* { sectionId: "url" } */
   taskCalendarMap: {},   /* { taskId: eventId } — sync bidireccional */
-  space: {
-    activeId: "inicio",
-    pages: [
-      { id: "inicio", icon: "pin", title: "Inicio", kind: "doc", blocks: [
-        { id: "d1", type: "h1",      text: "Mi espacio personal" },
-        { id: "d2", type: "callout", emoji: "💡", accent: "#8b6dff", text: 'Tu lugar libre: escribí lo que quieras y sumá bloques con "/" o el botón ＋.' },
-        { id: "d3", type: "h2",      text: "Para hoy" },
-        { id: "d4", type: "todo",    text: "Revisar pendientes", checked: false },
-        { id: "d5", type: "todo",    text: "Planear la semana",  checked: false },
-      ]},
-      { id: "notas",    icon: "note",   title: "Notas",      kind: "doc",    blocks: [{ id: "n1", type: "text", text: "" }] },
-      { id: "habitos",  icon: "fire",   title: "Hábitos",    kind: "habits", habits: [
-        { id: "hb1", name: "Ejercicio",    emoji: "🏃", done: [] },
-        { id: "hb2", name: "Leer 30 min", emoji: "📖", done: [] },
-        { id: "hb3", name: "Meditar",      emoji: "🧘", done: [] },
-      ]},
-    ],
-  },
-  settings: { uiScale: 40, glow: true, anim: true, sounds: false, accent: "violet", tutorialDone: false },
+  settings: { tutorialDone: false },
 };
 
-const ALL_WIDGETS = {
-  tareas:     { label: "Tabla de tareas",       w: 8 },
-  agenda:     { label: "Agenda de hoy",         w: 6 },
-  materias:   { label: "Materias",              w: 6 },
-  racha:      { label: "Racha actual",          w: 4 },
-  horas:      { label: "Horas estudiadas",      w: 6 },
-  completas:  { label: "Tareas completas",      w: 4 },
-  ring:       { label: "Ring cuatrimestre",     w: 4 },
-  semana:     { label: "Gráfico semana",        w: 8 },
-  reloj:      { label: "Reloj y fecha",         w: 4 },
-  nota:       { label: "Nota rápida",           w: 4 },
-  proximo:    { label: "Próximo evento",        w: 4 },
-  habitos:    { label: "Hábitos de hoy",        w: 4 },
-  frase:      { label: "Frase del día",         w: 6 },
-  objetivos:  { label: "Objetivos de hoy",      w: 6 },
-  fotos:      { label: "Galería de fotos",       w: 6 },
-  captura:    { label: "Captura universal",      w: 8 },
-  coach:      { label: "¿Y ahora qué?",          w: 6 },
-};
+/* Datos de funciones eliminadas (cocina, finanzas, diario, misiones, "mi
+   espacio", pomodoro, widgets del inicio, racha, registro de energía). Ya no
+   se usan ni se sincronizan: applyMigrations los borra de cada dispositivo. */
+const DEAD_FIELDS = ["missions", "journal", "journalDraft", "morning", "kitchen", "shopping", "finance", "home",
+  "space", "pomoLog", "dashWidgets", "dashSpans", "dashNote", "widgetConfig", "bgImages", "streak", "dashV", "spaceIconsV"];
+const DEAD_SETTINGS = ["glow", "anim", "sounds", "accent", "uiScale"];
 
 /* ── helpers ────────────────────────────────────────────── */
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -183,7 +139,6 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 const todayLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 /* slider 1–100 → zoom 0.72–1.22 (40 ≈ 0.92) */
-const scaleToZoom = (v) => (0.72 + (v / 100) * 0.5).toFixed(3);
 
 /* lee desde SupabaseStorage (con fallback a localStorage puro) */
 function _rawGet(key) {
@@ -201,26 +156,17 @@ function applyMigrations(data) {
   else                data.profile  = { ...SEED.profile, ...data.profile };
   if (!Array.isArray(data.subjects))  data.subjects  = [];
   if (!Array.isArray(data.tasks))     data.tasks     = [];
-  if (!Array.isArray(data.missions))  data.missions  = [];
   if (!Array.isArray(data.events))    data.events    = [];
   if (!Array.isArray(data.recurringEvents)) data.recurringEvents = [];
   if (!Array.isArray(data.inbox))     data.inbox     = [];
-  if (!Array.isArray(data.journal))   data.journal   = [];
-  if (data.streak== null) data.streak= 0;
-  if (data.journalDraft == null) data.journalDraft = "";
 
   /* backfill de claves nuevas */
   if (!data.settings)    data.settings    = { ...SEED.settings };
   else                   data.settings    = { ...SEED.settings, ...data.settings };
-  if (!data.dashWidgets) data.dashWidgets = [...SEED.dashWidgets];
-  if (!data.dashSpans)   data.dashSpans   = {};
-  if (data.dashNote == null) data.dashNote = "";
-  if (!data.space)       data.space       = JSON.parse(JSON.stringify(SEED.space));
-  if (!Array.isArray(data.pomoLog)) data.pomoLog = [];
-  if (!data.kitchen || !data.kitchen.heladera) data.kitchen = { ...SEED.kitchen };
-  if (!Array.isArray(data.shopping)) data.shopping = [];
-  if (!Array.isArray(data.home))     data.home     = [];
-  if (!data.finance)                 data.finance  = { ...SEED.finance };
+
+  /* funciones eliminadas: sus datos se van de este dispositivo también */
+  for (const k of DEAD_FIELDS) delete data[k];
+  for (const k of DEAD_SETTINGS) delete data.settings[k];
 
   /* migración de Ocio: array plano viejo {title,type,status,score,note} → {pelis,series,juegos} */
   if (Array.isArray(data.ocio)) {
@@ -251,40 +197,6 @@ function applyMigrations(data) {
   /* backfill plan de correlatividades (Fase 10, BETA) */
   if (!data.plan || typeof data.plan !== "object") data.plan = { subjects: [] };
   if (!Array.isArray(data.plan.subjects)) data.plan.subjects = [];
-
-  /* layout dashboard v2 (reset si viene de versión vieja) */
-  if (data.dashV !== 2) {
-    data.dashWidgets = [...SEED.dashWidgets];
-    data.dashSpans   = {};
-    data.dashV       = 2;
-  }
-
-  /* migración: íconos de páginas de emoji a nombre de línea */
-  if (data.spaceIconsV !== 1 && data.space && Array.isArray(data.space.pages)) {
-    const MAP = { "📌":"pin","📄":"file","📓":"note","📝":"pen","✅":"check","🎯":"target","🔥":"fire","💡":"idea","🎨":"palette","📚":"book","⭐":"star","🧠":"idea","💪":"dumbbell","🎵":"note","🍿":"film","✈️":"send","🌱":"sparkles" };
-    data.space.pages = data.space.pages.map(p => MAP[p.icon] ? { ...p, icon: MAP[p.icon] } : p);
-    data.spaceIconsV = 1;
-  }
-
-  /* migración: páginas canvas → doc */
-  if (data.space && Array.isArray(data.space.pages)) {
-    data.space.pages = data.space.pages.map(p => {
-      if (p.kind !== "canvas") return p;
-      const blocks = (p.items || []).flatMap(it => {
-        if (it.kind === "heading")  return [{ id: uid(), type: "h1",      text: it.text || "" }];
-        if (it.kind === "callout")  return [{ id: uid(), type: "callout", emoji: it.emoji || "💡", accent: it.accent || "#8b6dff", text: it.text || "" }];
-        if (it.kind === "code")     return [{ id: uid(), type: "code",    lang: it.lang || "js",   text: it.text || "" }];
-        if (it.kind === "divider")  return [{ id: uid(), type: "divider", text: "" }];
-        if (it.kind === "list")     return [{ id: uid(), type: "h2",      text: it.title || "Lista" }, ...((it.items||[]).map(x => ({ id: uid(), type: "todo", text: x.t||"", checked: !!x.done })))];
-        return [{ id: uid(), type: "text", text: it.text || "" }];
-      });
-      return { id: p.id, icon: p.icon, title: p.title, kind: "doc", blocks: blocks.length ? blocks : [{ id: uid(), type: "text", text: "" }] };
-    });
-  }
-
-  /* backfill morning */
-  if (!Array.isArray(data.morning)) data.morning = [];
-  data.morning = data.morning.map(m => ({ wake: "08:00", ...m }));
 
   /* backfill materias: campos nuevos */
   if (Array.isArray(data.subjects)) {
@@ -333,9 +245,7 @@ function applyMigrations(data) {
     }));
   }
 
-  /* backfill widget config, bg images, sync map */
-  if (!data.widgetConfig) data.widgetConfig = {};
-  if (!data.bgImages) data.bgImages = {};
+  /* mapa tarea → evento del calendario (sync bidireccional) */
   if (!data.taskCalendarMap) data.taskCalendarMap = {};
 
   return data;
@@ -475,133 +385,6 @@ function ToastHost() {
   );
 }
 
-/* ── sonidos (Web Audio API) ─────────────────────────────── */
-const _sfx = (() => {
-  let ctx = null;
-  const getCtx = () => {
-    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
-    return ctx;
-  };
-  const play = (freq, type, dur, gain, delay = 0) => {
-    const c = getCtx(); if (!c) return;
-    const osc = c.createOscillator();
-    const env = c.createGain();
-    osc.connect(env); env.connect(c.destination);
-    osc.type = type; osc.frequency.value = freq;
-    const t = c.currentTime + delay;
-    env.gain.setValueAtTime(0, t);
-    env.gain.linearRampToValueAtTime(gain, t + 0.01);
-    env.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    osc.start(t); osc.stop(t + dur);
-  };
-  return {
-    tick:     () => { play(880,  "sine",     0.08, 0.18); },
-    complete: () => { play(523,  "sine",     0.18, 0.22); play(659, "sine", 0.18, 0.22, 0.1); play(784, "sine", 0.28, 0.2, 0.2); },
-    save:     () => { play(440,  "sine",     0.12, 0.15); play(550, "sine", 0.18, 0.12, 0.08); },
-    error:    () => { play(220,  "sawtooth", 0.15, 0.12); },
-  };
-})();
-
-const playSound = (name) => {
-  try {
-    const data = Store.get();
-    if (!data.settings.sounds) return;
-    _sfx[name]?.();
-  } catch(e) {}
-};
-
-/* ── Pomodoro helpers ────────────────────────────────────── */
-const addPomoMinutes = (mins) => {
-  const today = new Date().toISOString().slice(0, 10);
-  Store.set(s => {
-    if (!Array.isArray(s.pomoLog)) s.pomoLog = [];
-    const existing = s.pomoLog.find(e => e.date === today);
-    if (existing) existing.mins = (existing.mins || 0) + mins;
-    else s.pomoLog.push({ date: today, mins });
-    /* mantener sólo últimos 60 días */
-    if (s.pomoLog.length > 60) s.pomoLog = s.pomoLog.slice(-60);
-  });
-};
-
-const getPomoWeekMins = () => {
-  const log = Store.get().pomoLog || [];
-  const today = new Date();
-  let total = 0;
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    const key = d.toISOString().slice(0, 10);
-    const entry = log.find(e => e.date === key);
-    if (entry) total += entry.mins || 0;
-  }
-  return total;
-};
-
-const getPomoWeekByDay = () => {
-  const log = Store.get().pomoLog || [];
-  const today = new Date();
-  const result = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    const key = d.toISOString().slice(0, 10);
-    const entry = log.find(e => e.date === key);
-    result.push((entry?.mins || 0) / 60); /* en horas */
-  }
-  return result;
-};
-
-/* ── POMO STORE — timer global que sobrevive navegación ──── */
-const _pomoDur  = { foco: 25, corto: 5, largo: 15 };
-const _pomoSubs = new Set();
-const _ps = {
-  running: false, started: false,
-  mode: "foco", cycles: 0,
-  secs: 1500,
-  task: (() => { try { return localStorage.getItem("sh_pomo_task") || ""; } catch { return ""; } })(),
-  _iv: null,
-};
-const _snap = () => ({ running: _ps.running, started: _ps.started, mode: _ps.mode, cycles: _ps.cycles, secs: _ps.secs, task: _ps.task });
-const _pomoNotify = () => _pomoSubs.forEach(fn => fn(_snap()));
-
-const PomoStore = {
-  get: _snap,
-  sub(fn) { _pomoSubs.add(fn); fn(_snap()); return () => _pomoSubs.delete(fn); },
-  start() {
-    if (_ps._iv) return;
-    _ps.running = true; _ps.started = true; _pomoNotify();
-    _ps._iv = setInterval(() => {
-      if (_ps.secs <= 1) {
-        clearInterval(_ps._iv); _ps._iv = null; _ps.running = false;
-        if (_ps.mode === "foco") {
-          _ps.cycles++; addPomoMinutes(25); playSound("complete");
-          window.dispatchEvent(new CustomEvent("pomo:complete", { detail: { mode: _ps.mode, task: _ps.task } }));
-        } else {
-          playSound("save");
-          window.dispatchEvent(new CustomEvent("pomo:complete", { detail: { mode: _ps.mode, task: _ps.task } }));
-        }
-        toast("¡Sesión completa! 🎉");
-        _ps.secs = _pomoDur[_ps.mode] * 60;
-        _ps.started = false;
-        _pomoNotify(); return;
-      }
-      _ps.secs--; _pomoNotify();
-    }, 1000);
-  },
-  pause() { clearInterval(_ps._iv); _ps._iv = null; _ps.running = false; _pomoNotify(); },
-  toggle() { _ps.running ? PomoStore.pause() : PomoStore.start(); },
-  reset() { clearInterval(_ps._iv); _ps._iv = null; _ps.running = false; _ps.started = false; _ps.secs = _pomoDur[_ps.mode] * 60; _pomoNotify(); },
-  dismiss() { PomoStore.reset(); },
-  setMode(m) { clearInterval(_ps._iv); _ps._iv = null; _ps.running = false; _ps.started = false; _ps.mode = m; _ps.secs = _pomoDur[m] * 60; _pomoNotify(); },
-  setTask(t) { _ps.task = t; try { localStorage.setItem("sh_pomo_task", t); } catch {} _pomoNotify(); },
-};
-
-function usePomoStore() {
-  const [s, set] = React.useState(() => PomoStore.get());
-  React.useEffect(() => PomoStore.sub(set), []);
-  return s;
-}
-
 /* ── CHAT STORE — mensajes globales, sobreviven navegación ── */
 const _chatSubs = new Set();
 const _chatState = {
@@ -628,8 +411,6 @@ function useChatStore() {
   return s;
 }
 
-/* Fuente única de verdad para la racha actual */
-const getStreak = () => Store.get().streak || 0;
 
 /* Todas las tareas: globales + las de materia que aún no están en data.tasks */
 const getAllTasks = (data) => {
@@ -677,12 +458,10 @@ function subjectClassDates(subject, desde, hasta) {
 }
 
 export {
-  Store, useStore, uid, scaleToZoom, toast, ToastHost,
-  COLORS, PRIO, STATUS, ALL_WIDGETS,
-  playSound, addPomoMinutes, getPomoWeekMins, getPomoWeekByDay,
-  getStreak, getAllTasks, todayLocal,
+  Store, useStore, uid, toast, ToastHost,
+  COLORS, PRIO,
+  getAllTasks, todayLocal,
   DEFAULT_EVAL, PASSING, subjectPromedio, deriveEstado, deriveCourseStatus, isSubjectDone,
   DIA_A_DOW, subjectClassDates,
-  PomoStore, usePomoStore,
   ChatStore, useChatStore,
 };

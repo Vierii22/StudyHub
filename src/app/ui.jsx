@@ -152,7 +152,7 @@ const Modal = ({ title, sub, icon, onClose, children, footer, wide, corners }) =
       {corners && <TerminalCorners />}
       <div className="row between" style={{ marginBottom: children ? 22 : 0 }}>
         <div className="row" style={{ gap: 14 }}>
-          {icon && <div style={{ width: 44, height: 44, borderRadius: 12, background: "var(--surface-2)", display: "grid", placeItems: "center", color: "var(--violet-hi)" }}><Icon name={icon} size={20} /></div>}
+          {icon && <div style={{ width: 44, height: 44, borderRadius: 12, background: "var(--field)", display: "grid", placeItems: "center", color: "var(--org-hi)" }}><Icon name={icon} size={20} /></div>}
           <div>
             <div className="h2">{title}</div>
             {sub && <div className="mono" style={{ marginTop: 6 }}>{sub}</div>}
@@ -167,7 +167,7 @@ const Modal = ({ title, sub, icon, onClose, children, footer, wide, corners }) =
 );
 
 const Toggle = ({ on, onChange }) => (
-  <div onClick={() => onChange(!on)} style={{ width: 44, height: 26, borderRadius: 99, background: on ? "var(--violet)" : "var(--surface-3)", padding: 3, cursor: "pointer", transition: "background .16s ease", flex: "0 0 auto" }}>
+  <div onClick={() => onChange(!on)} style={{ width: 44, height: 26, borderRadius: 99, background: on ? "var(--org)" : "var(--off)", padding: 3, cursor: "pointer", transition: "background .16s ease", flex: "0 0 auto" }}>
     <div style={{ width: 20, height: 20, borderRadius: "50%", background: "#fff", transform: on ? "translateX(18px)" : "none", transition: "transform .16s ease" }}></div>
   </div>
 );

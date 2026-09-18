@@ -2,7 +2,7 @@ import React from 'react';
 
 import ReactDOM from 'react-dom/client';
 import { Icon } from './icons.jsx';
-import { Store, useStore, toast, scaleToZoom, ToastHost } from './store.jsx';
+import { Store, useStore, toast, ToastHost } from './store.jsx';
 import { Header, HubbyChatFab, MobileMenu } from './ui.jsx';
 import { Login, Onboarding, ConfirmEmail } from './login.jsx';
 import { Dashboard } from './dashboard2.jsx';
@@ -11,6 +11,7 @@ import { SubjectView } from './facultad2.jsx';
 import { Tareas } from './tareas.jsx';
 import { Calendario } from './calendario.jsx';
 import { WeekPlanner } from './weekplanner.jsx';
+import { PlanDia } from './planDia.jsx';
 import { ChatIA } from './chat.jsx';
 import { Ocio } from './ocio.jsx';
 import { Notas } from './notas.jsx';
@@ -72,7 +73,7 @@ class AppErrorBoundary extends React.Component {
           <div style={{ fontSize: 14, color: "var(--tx-2)", marginBottom: 6, lineHeight: 1.6 }}>
             La app encontró un error inesperado. Tus datos están guardados — recargá la página para continuar.
           </div>
-          <details style={{ marginBottom: 22, textAlign: "left", background: "var(--surface-2)", borderRadius: 10, padding: "10px 14px", cursor: "pointer" }}>
+          <details style={{ marginBottom: 22, textAlign: "left", background: "var(--field)", borderRadius: 10, padding: "10px 14px", cursor: "pointer" }}>
             <summary style={{ fontSize: 12, color: "var(--tx-3)", fontFamily: "var(--font-mono)" }}>Ver detalle del error</summary>
             <pre style={{ fontSize: 11, color: "var(--org-deep)", marginTop: 8, whiteSpace: "pre-wrap", wordBreak: "break-all" }}>
               {this.state.error?.message || String(this.state.error)}
@@ -109,6 +110,8 @@ function App() {
     return p.get("section") || "dashboard";
   });
   const [openSubject, setOpenSubject] = useState(null);
+  /* "Planear mañana" puede abrirse en hoy o mañana (el aviso de la mañana lleva a hoy) */
+  const [diaPlan, setDiaPlan] = useState(() => new URLSearchParams(window.location.search).get("dia") === "hoy" ? "hoy" : "manana");
   const [autoPlanner, setAutoPlanner] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -146,6 +149,23 @@ function App() {
 
   /* mantener ref sincronizado con el estado real */
   useEffect(() => { authRef.current = auth; }, [auth]);
+
+  /* ── tocar una notificación con la app ya abierta: el service worker avisa
+     a dónde ir (antes solo la traía al frente, sin cambiar de pantalla) ── */
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const alMensaje = (e) => {
+      if (e.data?.tipo !== "abrir") return;
+      try {
+        const u = new URL(e.data.url, window.location.origin);
+        setDiaPlan(u.searchParams.get("dia") === "hoy" ? "hoy" : "manana");
+        setOpenSubject(null);
+        setSection(u.searchParams.get("section") || "dashboard");
+      } catch {}
+    };
+    navigator.serviceWorker.addEventListener("message", alMensaje);
+    return () => navigator.serviceWorker.removeEventListener("message", alMensaje);
+  }, []);
 
   /* ── Ctrl/Cmd+K → command palette ─────────────────── */
   useEffect(() => {
@@ -214,10 +234,6 @@ function App() {
     };
   }, []);
 
-  /* ── zoom de la interfaz (Configuración → Apariencia) ── */
-  useEffect(() => {
-    document.documentElement.style.setProperty("--ui-zoom", scaleToZoom(data.settings.uiScale));
-  }, [data.settings.uiScale]);
 
   /* sección NO persistida — siempre arranca en dashboard al abrir la app */
 
@@ -234,11 +250,14 @@ function App() {
       const u = new URL(window.location.href);
       u.searchParams.set("section", section);
       u.searchParams.delete("action");
+      if (section === "manana") u.searchParams.set("dia", diaPlan); else u.searchParams.delete("dia");
       window.history.replaceState(null, "", u);
     } catch {}
-  }, [section, installRoute]);
+  }, [section, installRoute, diaPlan]);
 
   const nav = (s) => {
+    /* "armar-hoy" = Planear mañana abierto en el día de hoy */
+    if (s === "armar-hoy" || s === "manana") { setDiaPlan(s === "armar-hoy" ? "hoy" : "manana"); s = "manana"; }
     if (document.startViewTransition) {
       document.startViewTransition(() => { setOpenSubject(null); setSection(s); });
     } else {
@@ -307,6 +326,7 @@ function App() {
       case "tareas":     return <Tareas   onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} autoNew={new URLSearchParams(window.location.search).get("action") === "new"} />;
       case "calendario": return <Calendario onOpenSubjectPlanner={openSubjectPlanner} />;
       case "planner":    return <WeekPlanner onBack={() => nav("dashboard")} />;
+      case "manana":     return <PlanDia key={diaPlan} diaInicial={diaPlan} onBack={() => nav("dashboard")} />;
       case "chat":       return <ChatIA />;
       case "ocio":       return <Ocio />;
       case "notas":      return <Notas onNav={nav} />;

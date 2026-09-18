@@ -1,12 +1,15 @@
 // Avisos por notificación push. DOS momentos del día (ver vercel.json):
-//   ?tipo=manana (8am AR) -> "hoy tenés..." — lo que arranca hoy
-//   ?tipo=noche  (21h AR) -> cierre del día + "¿qué hacés mañana?"
-// El contenido cambia según la situación de CADA usuario; si no hay nada
-// que decir no se manda nada (avisar por avisar hace que te silencien).
+//   ?tipo=manana (8 h AR) -> tu día: horarios, lo que falta ubicar, parciales/TPs
+//   ?tipo=noche  (21 h AR) -> qué tenés mañana, o que no cargaste nada
+// El contenido lo arma api/_agenda.js con la MISMA lógica que el calendario
+// (tareas de cada materia, clases del horario, bloques de estudio, eventos
+// que se repiten). Tocar el aviso lleva a "Planear mañana"/"Tu día".
 // Vercel Cron agrega solo el header Authorization: Bearer <CRON_SECRET>.
 const { createClient } = require('@supabase/supabase-js');
 const webpush = require('web-push');
 const crypto = require('crypto');
+const { armarAviso } = require('./_agenda');
+const { registrar, podar } = require('./_seguridad');
 
 /* Compara sin filtrar información por el tiempo que tarda. Con === se
    puede adivinar el secreto carácter por carácter midiendo la demora. */
@@ -18,51 +21,8 @@ function secretoValido(recibido, esperado) {
   return crypto.timingSafeEqual(a, b);
 }
 
-/* fechas en hora de Argentina (UTC-3) */
-function todayAR() {
-  return new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
-}
-function tomorrowAR() {
-  const d = new Date(Date.now() - 3 * 3600 * 1000 + 24 * 3600 * 1000);
-  return d.toISOString().slice(0, 10);
-}
-
-const NL = String.fromCharCode(10);
-
-/* ── Qué decirle a CADA usuario ──────────────────────────────
-   Un mismo aviso que cambia según su situación, en vez de N
-   avisos distintos (el plan Hobby de Vercel deja 100 tareas
-   programadas, pero cada una dispara UNA vez por día).
-   Devuelve null si no hay nada que valga una notificación —
-   avisar por avisar es la forma más rápida de que te silencien. */
-function armarAviso(tipo, { eventosHoy, tareasHoy, eventosManana, tareasManana, pendientesHoy, inbox }) {
-  if (tipo === 'noche') {
-    const lineas = [];
-    if (pendientesHoy.length === 0 && (tareasHoy.length > 0 || eventosHoy.length > 0)) {
-      lineas.push('Terminaste todo lo de hoy. Bien ahí 👏');
-    } else if (pendientesHoy.length > 0) {
-      lineas.push(`Te quedaron ${pendientesHoy.length} cosa${pendientesHoy.length > 1 ? 's' : ''} de hoy:`);
-      lineas.push(...pendientesHoy.slice(0, 3).map(t => `· ${t.t}`));
-    }
-    if (inbox.length > 0) {
-      lineas.push(`Tenés ${inbox.length} nota${inbox.length > 1 ? 's' : ''} sin ordenar.`);
-    }
-    const manana = [...eventosManana.map(e => e.title), ...tareasManana.map(t => t.t)];
-    if (manana.length) lineas.push(`Mañana: ${manana.slice(0, 3).join(' · ')}`);
-
-    if (!lineas.length) return null;
-    return { title: '¿Qué hacés mañana?', body: lineas.join(NL), url: '/?section=dashboard' };
-  }
-
-  /* mañana temprano: lo de HOY (antes avisaba lo de mañana, que a las
-     8am ya no sirve para nada — el día que importa es el que arranca) */
-  const lineas = [
-    ...eventosHoy.map(e => `📅 ${e.title}${e.important ? ' ⭐' : ''}`),
-    ...tareasHoy.map(t => `✅ ${t.t}`),
-  ];
-  if (!lineas.length) return null;
-  return { title: '🔔 Hoy tenés', body: lineas.slice(0, 5).join(NL), url: '/?section=dashboard' };
-}
+/* fecha de hoy en Argentina (UTC-3, sin horario de verano) */
+const hoyAR = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
 
 module.exports = async function handler(req, res) {
   let stage = 'auth';
@@ -70,28 +30,26 @@ module.exports = async function handler(req, res) {
     const auth = req.headers.authorization || '';
     const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
     if (!secretoValido(token, process.env.CRON_SECRET)) {
+      await registrar(req, 'cron_sin_secreto', { conToken: !!token });
       return res.status(401).json({ error: 'unauthorized' });
     }
 
     stage = 'env-check';
     const VAPID_PUBLIC_KEY  = process.env.VAPID_PUBLIC_KEY;
     const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY;
-    if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return res.status(500).json({ stage, error: 'Faltan VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY' });
-    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return res.status(500).json({ stage, error: 'Faltan las credenciales de Supabase' });
+    if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      console.error('send-reminders: faltan variables de entorno (VAPID o Supabase)');
+      return res.status(500).json({ error: 'Configuración incompleta' });
+    }
 
     stage = 'vapid-setup';
     webpush.setVapidDetails('mailto:soporte@studyhub.app', VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
-
-    stage = 'supabase-client';
     const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 
-    /* ?tipo=noche  -> cierre del dia + que haces manana (21hs)
-       ?tipo=manana -> lo que tenes HOY (8am, por defecto) */
     const tipo = req.query?.tipo === 'noche' ? 'noche' : 'manana';
+    const hoy = hoyAR();
 
     stage = 'fetch-subscriptions';
-    const manana = tomorrowAR();
-    const hoy = todayAR();
     const { data: subs, error: subsErr } = await supabase
       .from('push_subscriptions')
       .select('id, user_id, endpoint, p256dh, auth_key');
@@ -100,9 +58,9 @@ module.exports = async function handler(req, res) {
     const byUser = {};
     for (const s of subs || []) (byUser[s.user_id] = byUser[s.user_id] || []).push(s);
 
-    /* modo prueba: ?test=1&user=<uuid> — manda un push de prueba SOLO a ese
-       usuario. Antes le pegaba a todos los suscriptos: si el CRON_SECRET se
-       filtraba, era spam masivo a todo el mundo. */
+    /* modo prueba: ?test=1&user=<uuid> — manda SOLO a ese usuario (antes le
+       pegaba a todos: si el CRON_SECRET se filtraba, era spam masivo).
+       Con &tipo=noche|manana además arma el aviso real de ese usuario. */
     const isTest = req.query?.test === '1' || req.query?.test === 'true';
     const testUser = req.query?.user || '';
     if (isTest && !/^[0-9a-f-]{36}$/i.test(testUser)) {
@@ -111,34 +69,25 @@ module.exports = async function handler(req, res) {
     if (isTest) {
       for (const uid of Object.keys(byUser)) if (uid !== testUser) delete byUser[uid];
     }
+    const avisoReal = !isTest || !!req.query?.tipo;
 
-    let enviados = 0, fallidos = 0;
+    let enviados = 0, fallidos = 0, sinNada = 0;
     const detalle = [];
 
     stage = 'loop-usuarios';
     for (const userId of Object.keys(byUser)) {
       try {
         let payload;
-        if (isTest) {
+        if (!avisoReal) {
           payload = JSON.stringify({ title: '🔔 StudyHub', body: 'Notificación de prueba — si ves esto, ¡funciona! 🎉', url: '/?section=dashboard' });
         } else {
-          const [{ data: cal }, { data: tasksDom }] = await Promise.all([
-            supabase.from('app_data').select('value').eq('user_id', userId).eq('key', 'sh_calendar').maybeSingle(),
-            supabase.from('app_data').select('value').eq('user_id', userId).eq('key', 'sh_tasks').maybeSingle(),
-          ]);
-          const todosEventos = (cal?.value?.events) || [];
-          const todasTareas  = (tasksDom?.value?.tasks) || [];
-
-          const aviso = armarAviso(tipo, {
-            eventosHoy:    todosEventos.filter(e => e.date === hoy),
-            tareasHoy:     todasTareas.filter(t => t.dueDate === hoy),
-            eventosManana: todosEventos.filter(e => e.date === manana),
-            tareasManana:  todasTareas.filter(t => !t.done && t.dueDate === manana),
-            pendientesHoy: todasTareas.filter(t => !t.done && t.dueDate === hoy),
-            inbox:         (tasksDom?.value?.inbox) || [],
-          });
-          if (!aviso) continue; /* sin nada que decir, no molestamos */
-          payload = JSON.stringify(aviso);
+          const { data: filas } = await supabase
+            .from('app_data').select('key, value')
+            .eq('user_id', userId).in('key', ['sh_tasks', 'sh_calendar', 'sh_subjects']);
+          const dom = Object.fromEntries((filas || []).map(f => [f.key, f.value || {}]));
+          const aviso = armarAviso(tipo, { tasksDom: dom.sh_tasks, calendarDom: dom.sh_calendar, subjectsDom: dom.sh_subjects }, hoy);
+          if (!aviso) { sinNada++; continue; }
+          payload = JSON.stringify({ ...aviso, tag: `studyhub-${tipo}` });
         }
 
         for (const sub of byUser[userId]) {
@@ -147,7 +96,7 @@ module.exports = async function handler(req, res) {
             enviados++;
           } catch (err) {
             fallidos++;
-            detalle.push({ subId: sub.id, error: err.message, code: err.statusCode || err.code || null });
+            detalle.push({ subId: sub.id, code: err.statusCode || err.code || null });
             /* suscripción vencida/inválida → la limpiamos */
             if (err.statusCode === 404 || err.statusCode === 410) {
               await supabase.from('push_subscriptions').delete().eq('id', sub.id);
@@ -155,14 +104,16 @@ module.exports = async function handler(req, res) {
           }
         }
       } catch (e) {
-        detalle.push({ userId, error: e.message });
-        console.error('reminder error for', userId, e.message);
+        detalle.push({ userId, error: 'no se pudo armar el aviso' });
+        console.error('reminder error for', userId, e);
       }
     }
 
-    res.json({ ok: true, tipo, enviados, fallidos, usuarios: Object.keys(byUser).length, detalle });
+    await podar(); /* registro de seguridad: borra lo de más de 30 días */
+    res.json({ ok: true, tipo, enviados, fallidos, sinNada, usuarios: Object.keys(byUser).length, detalle });
   } catch (e) {
+    /* el detalle queda en el log de Vercel; hacia afuera, nada interno */
     console.error('send-reminders error at stage', stage, ':', e);
-    res.status(500).json({ stage, error: e.message, name: e.name, code: e.code || e.statusCode || null });
+    res.status(500).json({ error: 'Error interno' });
   }
 };
