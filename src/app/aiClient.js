@@ -7,7 +7,9 @@ import { supabase } from '../supabase.js';
    Vive acá y no en aiPrompt.js para que el prompt quede sin
    dependencias del navegador y se pueda testear en Node.
    ============================================================ */
-export async function askAI({ systemPrompt, messages }) {
+/* tipo: 'chat' (Hubby, por defecto) | 'voz' | 'simulacro' | 'mazo' | 'pdf'.
+   El servidor cuenta los usos por mes según el plan (api/_topes.js). */
+export async function askAI({ systemPrompt, messages, tipo = 'chat' }) {
   const { data } = await supabase.auth.getSession();
   const token = data?.session?.access_token;
   if (!token) throw new Error('sin-sesion');
@@ -18,9 +20,14 @@ export async function askAI({ systemPrompt, messages }) {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ systemPrompt, messages }),
+    body: JSON.stringify({ systemPrompt, messages, tipo }),
   });
   const json = await resp.json().catch(() => ({}));
-  if (!resp.ok) throw new Error(json.error || 'error');
+  if (!resp.ok) {
+    const err = new Error(json.error || 'error');
+    err.motivo = json.motivo || null;   /* 'tope_usuario' | 'tope_global' | 'pro' | 'pronto' */
+    err.cupo = json.max != null ? { usos: json.usos, max: json.max, plan: json.plan } : null;
+    throw err;
+  }
   return json;
 }

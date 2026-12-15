@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { Icon } from './icons.jsx';
+import { HubbyOrb } from './hubbyOrb.jsx';
 import { useInstallState, promptInstall } from './pwaInstall.js';
 import { InstallSheet } from './installSheet.jsx';
 
@@ -128,6 +129,8 @@ const MobileMenu = ({ open, section, onNav, onClose }) => {
         {!inst.standalone && (
           <button className="mobmenu-install" onClick={install}><Icon name="download" size={18} /> Instalar la app</button>
         )}
+        <button className="mobmenu-cfg" onClick={() => go("finales")}><Icon name="flag" size={19} /> Finales</button>
+        <button className="mobmenu-cfg" onClick={() => go("ayuda")}><Icon name="info" size={19} /> Ayuda</button>
         <button className="mobmenu-cfg" onClick={() => go("config")}><Icon name="gear" size={19} /> Configuración</button>
       </div>
       {installOpen && <InstallSheet context="app" onClose={() => setInstallOpen(false)} />}
@@ -173,11 +176,9 @@ const Toggle = ({ on, onChange }) => (
 );
 
 /* ---------- HUBBY (mascota) ---------- */
-/* poses: saluda · pensando · festejo · contento · vamos · idea · duerme · idle · chat */
-const Hubby = ({ pose = "idle", size = 72, className = "", style }) => (
-  <img src={`/assets/hubby/hubby-${pose}.png`} alt="Hubby" width={size} height={size}
-    className={`hubby ${className}`} style={{ objectFit: "contain", ...style }} draggable="false" />
-);
+/* poses: saluda · pensando · festejo · contento · vamos · idea · duerme · idle · chat
+   Es la bola del diseño FacuDeck (hubbyOrb.jsx); antes eran imágenes. */
+const Hubby = HubbyOrb;
 
 const Empty = ({ icon, hubby, title, sub, action, onAction }) => (
   <div className="empty">

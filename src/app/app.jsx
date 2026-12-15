@@ -2,24 +2,13 @@ import React from 'react';
 
 import ReactDOM from 'react-dom/client';
 import { Icon } from './icons.jsx';
-import { Store, useStore, toast, ToastHost } from './store.jsx';
+import { Store, useStore, toast, ToastHost, ACCENTS } from './store.jsx';
 import { Header, HubbyChatFab, MobileMenu } from './ui.jsx';
 import { Login, Onboarding, ConfirmEmail } from './login.jsx';
 import { Dashboard } from './dashboard2.jsx';
-import { Facultad } from './facultad.jsx';
-import { SubjectView } from './facultad2.jsx';
-import { Tareas } from './tareas.jsx';
-import { Calendario } from './calendario.jsx';
-import { WeekPlanner } from './weekplanner.jsx';
-import { PlanDia } from './planDia.jsx';
-import { ChatIA } from './chat.jsx';
-import { Ocio } from './ocio.jsx';
-import { Notas } from './notas.jsx';
-import { Correlatividades } from './correlatividades.jsx';
-import { ConfigSection } from './config.jsx';
 import { Landing } from './landing.jsx';
 import { FeedbackWidget } from './feedback.jsx';
-import { TabBar } from './tabbar.jsx';
+import { BottomNav, SideNav } from './navbar.jsx';
 import { Palette } from './palette.jsx';
 import { Tutorial } from './tutorial.jsx';
 import { supabase } from '../supabase.js';
@@ -30,6 +19,22 @@ import { isInstallRoute, isStandalone } from './pwaInstall.js';
    APP ROOT — auth Supabase + router + tema + zoom + acento
    ============================================================ */
 const { useState, useEffect, useRef } = React;
+
+/* Cada sección se baja recién cuando se entra (antes todo venía en un solo paquete de 716 KB). */
+const lazyNamed = (loader, name) => React.lazy(() => loader().then(m => ({ default: m[name] })));
+const Facultad         = lazyNamed(() => import('./facultad.jsx'), 'Facultad');
+const SubjectView      = lazyNamed(() => import('./facultad2.jsx'), 'SubjectView');
+const Tareas           = lazyNamed(() => import('./tareas.jsx'), 'Tareas');
+const Calendario       = lazyNamed(() => import('./calendario.jsx'), 'Calendario');
+const WeekPlanner      = lazyNamed(() => import('./weekplanner.jsx'), 'WeekPlanner');
+const PlanDia          = lazyNamed(() => import('./planDia.jsx'), 'PlanDia');
+const ChatIA           = lazyNamed(() => import('./chat.jsx'), 'ChatIA');
+const Ocio             = lazyNamed(() => import('./ocio.jsx'), 'Ocio');
+const Notas            = lazyNamed(() => import('./notas.jsx'), 'Notas');
+const Correlatividades = lazyNamed(() => import('./correlatividades.jsx'), 'Correlatividades');
+const ConfigSection    = lazyNamed(() => import('./config.jsx'), 'ConfigSection');
+const Finales          = lazyNamed(() => import('./finales.jsx'), 'Finales');
+const Ayuda            = lazyNamed(() => import('./ayuda.jsx'), 'Ayuda');
 
 /* ¿ya hay perfil guardado en este dispositivo? */
 const hasLocalProfile = () => {
@@ -149,6 +154,13 @@ function App() {
 
   /* mantener ref sincronizado con el estado real */
   useEffect(() => { authRef.current = auth; }, [auth]);
+  /* color de acento elegido en Ajustes → variable --acc (todo lo de acento sale de ahí) */
+  const accentId = data?.settings?.color;
+  useEffect(() => {
+    const a = ACCENTS.find(x => x[0] === accentId) || ACCENTS[0];
+    document.documentElement.style.setProperty('--acc', a[2]);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#F1F0F4');
+  }, [accentId]);
 
   /* ── tocar una notificación con la app ya abierta: el service worker avisa
      a dónde ir (antes solo la traía al frente, sin cambiar de pantalla) ── */
@@ -318,43 +330,49 @@ function App() {
   /* ── renderizado de sección ────────────────────────── */
   const render = () => {
     if (section === "facultad" && openSubject)
-      return <SubjectView subjectId={openSubject} onBack={() => setOpenSubject(null)} autoOpenPlanner={autoPlanner} onPlannerConsumed={() => setAutoPlanner(false)} />;
+      return <SubjectView subjectId={openSubject} onBack={() => setOpenSubject(null)} autoOpenPlanner={autoPlanner} onPlannerConsumed={() => setAutoPlanner(false)} onVerNotas={() => nav("notas")} />;
     switch (section) {
-      case "dashboard":  return <Dashboard onNav={nav} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
+      case "dashboard":  return <Dashboard onNav={nav} onMenu={() => setMenuOpen(true)} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
       case "facultad":   return <Facultad onOpenSubject={setOpenSubject} onNav={nav} />;
       case "correlatividades": return <Correlatividades />;
+      case "finales":    return <Finales onNav={nav} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
+      case "ayuda":      return <Ayuda />;
       case "tareas":     return <Tareas   onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} autoNew={new URLSearchParams(window.location.search).get("action") === "new"} />;
       case "calendario": return <Calendario onOpenSubjectPlanner={openSubjectPlanner} />;
       case "planner":    return <WeekPlanner onBack={() => nav("dashboard")} />;
       case "manana":     return <PlanDia key={diaPlan} diaInicial={diaPlan} onBack={() => nav("dashboard")} />;
       case "chat":       return <ChatIA />;
       case "ocio":       return <Ocio />;
-      case "notas":      return <Notas onNav={nav} />;
-      case "config":     return <ConfigSection onLogout={logout} />;
-      default: return <Dashboard onNav={nav} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
+      case "notas":      return <Notas onNav={nav} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
+      case "config":     return <ConfigSection onLogout={logout} onNav={nav} />;
+      default: return <Dashboard onNav={nav} onMenu={() => setMenuOpen(true)} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
     }
   };
 
   return (
     <div className={`app${isMobile ? " app-mobile" : ""}`}>
+      {/* PC: barra lateral FacuDeck · celu: barra abajo (más abajo) */}
+      {!isMobile && <SideNav section={section} openSubject={openSubject} onNav={nav} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />}
       <div className="main">
-        <Header
+        {isMobile && section !== "dashboard" && <Header
           profile={data.profile}
           onNav={nav}
           section={section}
           onMenu={() => setMenuOpen(true)}
-        />
+        />}
         <div
           className="scroll"
           key={section + (openSubject || "")}
-          style={{ paddingBottom: isMobile ? "90px" : undefined }}
+          style={{ paddingBottom: isMobile ? "110px" : undefined }}
         >
-          {render()}
+          <React.Suspense fallback={<div style={{ padding: 40, textAlign: "center", color: "var(--tx-3)", fontSize: 13 }}>Cargando…</div>}>
+            {render()}
+          </React.Suspense>
         </div>
       </div>
       {isMobile && <MobileMenu open={menuOpen} section={section} onNav={nav} onClose={() => setMenuOpen(false)} />}
       {paletteOpen && <Palette onNav={nav} onClose={() => setPaletteOpen(false)} />}
-      <HubbyChatFab section={section} onNav={nav} />
+      {isMobile && <BottomNav section={section} onNav={nav} />}
       <FeedbackWidget section={section} />
       <Tutorial />
       {installOverlay}

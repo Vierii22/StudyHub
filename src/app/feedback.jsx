@@ -20,6 +20,12 @@ const FeedbackWidget = ({ section }) => {
   const [text, setText] = React.useState("");
   const [contact, setContact] = React.useState("");
   const cur = FB_TYPES.find(t => t.id === type);
+  /* Ayuda → "Escribir un mensaje" abre este mismo panel */
+  React.useEffect(() => {
+    const abrir = () => setOpen(true);
+    window.addEventListener("sh:open-feedback", abrir);
+    return () => window.removeEventListener("sh:open-feedback", abrir);
+  }, []);
   /* en el Chat el bot\u00f3n de enviar vive abajo a la derecha \u2192 escondemos el FAB ah\u00ed */
   const hideFab = section === "chat";
 

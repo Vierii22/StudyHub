@@ -6,6 +6,8 @@ import { Icon } from './icons.jsx';
 import { useStore, uid, toast, todayLocal } from './store.jsx';
 import { SubjectModal, SubjectFiles } from './facultad.jsx';
 import { DatePicker, Modal, Field, Btn } from './ui.jsx';
+import { CondicionMateria } from './promo.jsx';
+import { Estudio, EstudioEntrada } from './estudio.jsx';
 
 /* ============================================================
    INTERIOR DE UNA MATERIA — rediseño cálido (mockup v5)
@@ -16,7 +18,7 @@ import { DatePicker, Modal, Field, Btn } from './ui.jsx';
 const stateColor = (it) => (it.repasos > 0) ? "#639922" : it.estudiado ? "var(--ink)" : it.resumido ? "var(--org)" : "#cfc3ae";
 
 const Card = ({ children, style }) => (
-  <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 16, padding: "16px 18px", boxShadow: "0 2px 0 #e0d5c3, 0 6px 14px rgba(58,51,43,.05)", ...style }}>{children}</div>
+  <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 16, padding: "16px 18px", boxShadow: "0 2px 0 var(--step), 0 6px 14px rgba(22,20,28,.05)", ...style }}>{children}</div>
 );
 
 const CardTitle = ({ icon, children, right }) => (
@@ -35,7 +37,7 @@ const AddInput = ({ placeholder, onAdd }) => {
     <form onSubmit={submit} style={{ display: "flex", gap: 8, marginTop: 11 }}>
       <input value={v} onChange={e => setV(e.target.value)} placeholder={placeholder}
         style={{ flex: 1, background: "var(--field)", border: "1px solid var(--line)", borderRadius: 10, padding: "9px 12px", fontSize: 13.5, color: "var(--tx-1)", fontFamily: "var(--font-body)" }} />
-      <button type="submit" style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 10, padding: "0 13px", color: "var(--org)", cursor: "pointer", boxShadow: "0 2px 0 #e0d5c3" }}><Icon name="plus" size={16} /></button>
+      <button type="submit" style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 10, padding: "0 13px", color: "var(--org)", cursor: "pointer", boxShadow: "0 2px 0 var(--step)" }}><Icon name="plus" size={16} /></button>
     </form>
   );
 };
@@ -75,7 +77,7 @@ const TemaDetail = ({ subject, tema, onBack, onUpdate }) => (
       <CardTitle icon="link">Videos / links</CardTitle>
       {(tema.videos || []).length === 0 && <div style={{ fontSize: 13, color: "var(--tx-3)" }}>Sin videos ni links todavía.</div>}
       {(tema.videos || []).map((v, i) => (
-        <div key={v.id || i} style={{ display: "flex", alignItems: "center", gap: 9, padding: "7px 0", borderBottom: "1px solid #eee4d4" }}>
+        <div key={v.id || i} style={{ display: "flex", alignItems: "center", gap: 9, padding: "7px 0", borderBottom: "1px solid var(--line)" }}>
           <Icon name="play" size={13} color="var(--org)" />
           <a href={v.url?.startsWith("http") ? v.url : "https://" + v.url} target="_blank" rel="noreferrer" style={{ flex: 1, fontSize: 13.5, color: "var(--tx-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.url}</a>
           <span onClick={() => onUpdate({ videos: (tema.videos || []).filter((_, j) => j !== i) })} style={{ cursor: "pointer", color: "var(--tx-3)" }}><Icon name="x" size={13} /></span>
@@ -104,7 +106,7 @@ const TemaDetail = ({ subject, tema, onBack, onUpdate }) => (
    a una hora representativa — no desaparecen. */
 const HORAS = Array.from({ length: 17 }, (_, i) => i + 7); // 7,8,…,23
 const LEGACY_HORA = { m: 9, t: 15, n: 20 };
-const horaDe = (franja) => typeof franja === "number" ? franja : (LEGACY_HORA[franja] ?? 9);
+const horaDe = (franja) => typeof franja === "number" ? Math.floor(franja) : (LEGACY_HORA[franja] ?? 9);
 const fmtHora = (h) => `${String(h).padStart(2, "0")}:00`;
 /* franja del día para el tinte de fondo sutil de cada fila (solo visual) */
 const periodoDe = (h) => h < 12 ? "m" : h < 19 ? "t" : "n";
@@ -351,13 +353,15 @@ const EditParcialModal = ({ item, onClose, onSave, onDelete }) => {
   );
 };
 
-const SubjectView = ({ subjectId, onBack, autoOpenPlanner, onPlannerConsumed }) => {
+const SubjectView = ({ subjectId, onBack, autoOpenPlanner, onPlannerConsumed, onVerNotas }) => {
   const [data, set] = useStore();
   const s = data.subjects.find(x => x.id === subjectId);
   const [editModal, setEditModal] = React.useState(false);
   const [folder, setFolder] = React.useState("material");
   const [openTemaId, setOpenTemaId] = React.useState(null);
   const [plannerOpen, setPlannerOpen] = React.useState(false);
+  const [estudiando, setEstudiando] = React.useState(false);
+  const cerrarEstudio = React.useCallback(() => setEstudiando(false), []);
   /* alta de parcial/TP con fecha + destacado */
   const [pTitle, setPTitle] = React.useState("");
   const [pDate, setPDate] = React.useState("");
@@ -533,13 +537,20 @@ const SubjectView = ({ subjectId, onBack, autoOpenPlanner, onPlannerConsumed }) 
         </div>
       </div>
 
-      {/* ── fila 1: qué hacer + anotaciones ── */}
+      {/* ── ¿llegás a promocionar? (diseño FacuDeck: lo primero al abrir una materia) ── */}
+      <CondicionMateria subject={s} onVerNotas={onVerNotas} />
+
+      {/* estudiar / modo parcial */}
+      <EstudioEntrada subjectId={s.id} onAbrir={() => setEstudiando(true)} />
+      {estudiando && <Estudio subjectId={s.id} onCerrar={cerrarEstudio} onPlanificar={() => { setEstudiando(false); setPlannerOpen(true); }} />}
+
+      {/* ── qué hacer + parciales y TPs ── */}
       <div className="subj-row" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 14 }}>
         <Card>
           <CardTitle icon="check">Qué tengo que hacer</CardTitle>
           {tareas.length === 0 && <div style={{ fontSize: 13, color: "var(--tx-3)" }}>Nada pendiente todavía.</div>}
           {tareas.map((it, i) => (
-            <div key={it.id || i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 0", borderBottom: "1px solid #eee4d4" }}>
+            <div key={it.id || i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 0", borderBottom: "1px solid var(--line)" }}>
               <span onClick={() => setList("tareas", tareas.map((x, j) => j === i ? { ...x, done: !x.done, completedAt: !x.done ? todayLocal() : null } : x))} style={{ width: 18, height: 18, borderRadius: 6, border: "2px solid " + (it.done ? "#639922" : "#c3b7a3"), background: it.done ? "#639922" : "transparent", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto" }}>{it.done && <Icon name="check" size={11} color="#fff" />}</span>
               <span style={{ flex: 1, fontSize: 14, textDecoration: it.done ? "line-through" : "none", color: it.done ? "var(--tx-3)" : "var(--tx-1)" }}>{it.t}</span>
               {it.due && it.due !== "—" && (
@@ -552,16 +563,27 @@ const SubjectView = ({ subjectId, onBack, autoOpenPlanner, onPlannerConsumed }) 
         </Card>
 
         <Card>
-          <CardTitle icon="pen">Anotaciones</CardTitle>
-          {notas.length === 0 && <div style={{ fontSize: 13, color: "var(--tx-3)" }}>Sin anotaciones.</div>}
-          {notas.map((it, i) => (
-            <div key={it.id || i} style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "6px 0", fontSize: 13.5, color: "var(--tx-2)", lineHeight: 1.5 }}>
-              <span style={{ color: "var(--org)", fontWeight: 700 }}>·</span>
-              <span style={{ flex: 1 }}>{it.t}</span>
-              <span onClick={() => setList("notas", notas.filter((_, j) => j !== i))} style={{ cursor: "pointer", color: "var(--tx-3)" }}><Icon name="x" size={13} /></span>
+          <CardTitle icon="calendar">Parciales y TPs</CardTitle>
+          <div style={{ fontSize: 11.5, color: "var(--tx-3)", marginBottom: 8 }}>Poné una fecha y se agrega solo al <span style={{ color: "var(--org-deep)" }}>Calendario</span>. La estrella lo destaca ahí.</div>
+          {(fechas.length + tps.length) === 0 && <div style={{ fontSize: 13, color: "var(--tx-3)" }}>Sin fechas cargadas.</div>}
+          {fechas.map((it, i) => (
+            <div key={it.id || "f" + i} className="parcial-row" style={{ display: "flex", alignItems: "center", gap: 8, padding: "9px 0", fontSize: 13.5, borderBottom: "1px solid var(--line)" }}>
+              <span style={{ flex: 1, minWidth: 0, cursor: "pointer" }} title="Tocar para editar" onClick={() => setEditFechaIdx(i)}>{it.t}</span>
+              {it.date && <span className="mono" style={{ fontSize: 10.5, color: it.important ? "var(--org-deep)" : "var(--tx-3)", flex: "0 0 auto", cursor: "pointer" }} onClick={() => setEditFechaIdx(i)}>{fmtFechaShort(it.date)}</span>}
+              {it.date && <span onClick={() => toggleFechaImportant(i)} title={it.important ? "Quitar destacado" : "Destacar en el calendario"} style={{ cursor: "pointer", display: "flex", flex: "0 0 auto" }}><Icon name="star" size={14} color={it.important ? "var(--org)" : "var(--tx-3)"} /></span>}
+              <span onClick={() => setEditFechaIdx(i)} title="Editar" style={{ cursor: "pointer", color: "var(--tx-3)", flex: "0 0 auto", display: "flex" }}><Icon name="edit" size={13} /></span>
+              <span onClick={() => delFecha(i)} style={{ cursor: "pointer", color: "var(--tx-3)", flex: "0 0 auto" }}><Icon name="x" size={13} /></span>
             </div>
           ))}
-          <AddInput placeholder="Agregar anotación…" onAdd={t => setList("notas", [...notas, { id: uid(), t }])} />
+          {tps.map((it, i) => (
+            <div key={"t" + i} className="parcial-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", fontSize: 13.5, color: "var(--tx-2)", borderBottom: "1px solid var(--line)" }}><span>TP · {it.t}</span><span onClick={() => setList("tps", tps.filter((_, j) => j !== i))} style={{ cursor: "pointer", color: "var(--tx-3)" }}><Icon name="x" size={12} /></span></div>
+          ))}
+          <div className="parcial-add">
+            <input className="p-title" value={pTitle} placeholder="Parcial, TP o fecha…" onChange={e => setPTitle(e.target.value)} onKeyDown={e => e.key === "Enter" && addParcial()} />
+            <input className="p-date" type="date" value={pDate} onChange={e => setPDate(e.target.value)} title="Fecha (opcional)" />
+            <div className={`p-star${pImportant ? " on" : ""}`} onClick={() => setPImportant(v => !v)} title="Destacar en el calendario"><Icon name="star" size={16} color={pImportant ? "#fff" : "var(--org)"} /></div>
+            <button className="p-add" onClick={addParcial} title="Agregar"><Icon name="plus" size={16} /></button>
+          </div>
         </Card>
       </div>
 
@@ -587,8 +609,8 @@ const SubjectView = ({ subjectId, onBack, autoOpenPlanner, onPlannerConsumed }) 
                   style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none", fontSize: 14.5, fontWeight: 700, color: "var(--ink)", fontFamily: "var(--font-body)", padding: "2px 0" }} />
                 <span className="mono" style={{ fontSize: 10.5, color: "var(--tx-3)", flex: "0 0 auto" }}>{unitTemas.length ? `${estudiados}/${unitTemas.length} estudiados` : "vacía"}</span>
                 {unitTemas.length > 0 && <>
-                  <span className="ms" style={allResumido ? { background: "#F7E4D3", color: "var(--org-deep)", borderColor: "#F7E4D3" } : undefined} onClick={() => toggleUnidadState(u.id, "resumido")} title="Marcar toda la unidad">resumido</span>
-                  <span className="ms" style={allEstudiado ? { background: "var(--ink)", color: "#F4EDE0", borderColor: "var(--ink)" } : undefined} onClick={() => toggleUnidadState(u.id, "estudiado")} title="Marcar toda la unidad">estudiado</span>
+                  <span className="ms" style={allResumido ? { background: "var(--org-bg)", color: "var(--org-deep)", borderColor: "var(--org-bg)" } : undefined} onClick={() => toggleUnidadState(u.id, "resumido")} title="Marcar toda la unidad">resumido</span>
+                  <span className="ms" style={allEstudiado ? { background: "var(--ink)", color: "var(--on-ink)", borderColor: "var(--ink)" } : undefined} onClick={() => toggleUnidadState(u.id, "estudiado")} title="Marcar toda la unidad">estudiado</span>
                 </>}
                 <span onClick={() => delUnidad(u.id)} title="Eliminar unidad" style={{ cursor: "pointer", color: "var(--tx-3)", flex: "0 0 auto" }}><Icon name="trash" size={14} /></span>
               </div>
@@ -602,14 +624,14 @@ const SubjectView = ({ subjectId, onBack, autoOpenPlanner, onPlannerConsumed }) 
                     const subDone = subs.filter(x => x.done).length;
                     return (
                       <div key={it.id} className="tema-wrap" style={{ animationDelay: `${ti * 40}ms` }}>
-                        <div className="tema-row" style={{ display: "flex", alignItems: "center", gap: 9, padding: "9px 0", borderBottom: subOpen ? "none" : "1px solid #eee4d4" }}>
+                        <div className="tema-row" style={{ display: "flex", alignItems: "center", gap: 9, padding: "9px 0", borderBottom: subOpen ? "none" : "1px solid var(--line)" }}>
                           <span className="tema-caret" onClick={() => setOpenSub(o => ({ ...o, [it.id]: !o[it.id] }))} title="Subtemas" style={{ cursor: "pointer", color: subs.length ? "var(--org)" : "var(--tx-3)", display: "flex", flex: "0 0 auto", transform: subOpen ? "none" : "rotate(-90deg)", transition: "transform .2s ease" }}><Icon name="chevron" size={14} /></span>
                           <span onClick={() => setPlannerOpen(true)} title="Planificar" style={{ cursor: "grab", color: "var(--tx-3)", display: "flex", flex: "0 0 auto" }}><Icon name="dots" size={13} /></span>
                           <span style={{ width: 9, height: 9, borderRadius: "50%", background: stateColor(it), flex: "0 0 auto" }} />
                           <span onClick={() => setOpenTemaId(it.id)} style={{ flex: 1, fontSize: 14.5, fontWeight: 500, color: "var(--ink)", cursor: "pointer" }}>{it.t}</span>
                           {subs.length > 0 && <span className="subt-count" onClick={() => setOpenSub(o => ({ ...o, [it.id]: !o[it.id] }))}>{subDone}/{subs.length}</span>}
-                          <span className="ms" style={it.resumido ? { background: "#F7E4D3", color: "var(--org-deep)", borderColor: "#F7E4D3" } : undefined} onClick={() => upTemaById(it.id, { resumido: !it.resumido })}>resumido</span>
-                          <span className="ms" style={it.estudiado ? { background: "var(--ink)", color: "#F4EDE0", borderColor: "var(--ink)" } : undefined} onClick={() => upTemaById(it.id, { estudiado: !it.estudiado })}>estudiado</span>
+                          <span className="ms" style={it.resumido ? { background: "var(--org-bg)", color: "var(--org-deep)", borderColor: "var(--org-bg)" } : undefined} onClick={() => upTemaById(it.id, { resumido: !it.resumido })}>resumido</span>
+                          <span className="ms" style={it.estudiado ? { background: "var(--ink)", color: "var(--on-ink)", borderColor: "var(--ink)" } : undefined} onClick={() => upTemaById(it.id, { estudiado: !it.estudiado })}>estudiado</span>
                           <span className="rep" style={(it.repasos > 0) ? { background: "#E4EEDB", color: "#3B6D11" } : undefined}>
                             <b onClick={() => upTemaById(it.id, { repasos: Math.max(0, (it.repasos || 0) - 1) })}>−</b>
                             <Icon name="refresh" size={12} /> {it.repasos || 0}
@@ -644,35 +666,40 @@ const SubjectView = ({ subjectId, onBack, autoOpenPlanner, onPlannerConsumed }) 
         </div>
       </Card>
 
+      {/* ── horario de cursada ── */}
+      <Card style={{ marginBottom: 14 }}>
+        <CardTitle icon="clock" right={<button className="btn-soft" onClick={() => setEditModal(true)}><Icon name="edit" size={14} /> {(s.schedule || []).length ? "Editar" : "Cargar"}</button>}>Horario</CardTitle>
+        {(s.schedule || []).length === 0
+          ? <div style={{ fontSize: 13, color: "var(--tx-3)" }}>Todavía no cargaste los días y horarios de cursada. Cargalos y las clases aparecen solas en tu Calendario.</div>
+          : (s.schedule || []).map((r, i) => (
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 0", borderBottom: i === s.schedule.length - 1 ? "none" : "1px solid var(--line)", fontSize: 14 }}>
+              <span style={{ width: 44, fontWeight: 800, textTransform: "capitalize" }}>{r.day}</span>
+              <span className="mono" style={{ color: "var(--tx-2)" }}>{r.from ? `${r.from}${r.to ? " – " + r.to : ""}` : "sin horario"}</span>
+              {r.aula && <span className="small" style={{ marginLeft: "auto", color: "var(--tx-3)" }}>{r.aula}</span>}
+            </div>
+          ))}
+      </Card>
+
+      {/* ── anotaciones ── */}
+      <div style={{ marginBottom: 14 }}>
+        <Card>
+          <CardTitle icon="pen">Anotaciones</CardTitle>
+          {notas.length === 0 && <div style={{ fontSize: 13, color: "var(--tx-3)" }}>Sin anotaciones.</div>}
+          {notas.map((it, i) => (
+            <div key={it.id || i} style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "6px 0", fontSize: 13.5, color: "var(--tx-2)", lineHeight: 1.5 }}>
+              <span style={{ color: "var(--org)", fontWeight: 700 }}>·</span>
+              <span style={{ flex: 1 }}>{it.t}</span>
+              <span onClick={() => setList("notas", notas.filter((_, j) => j !== i))} style={{ cursor: "pointer", color: "var(--tx-3)" }}><Icon name="x" size={13} /></span>
+            </div>
+          ))}
+          <AddInput placeholder="Agregar anotación…" onAdd={t => setList("notas", [...notas, { id: uid(), t }])} />
+        </Card>
+      </div>
+
       {/* ── diario de clases (Clase 1, 2, 3… con fecha y tema) ── */}
       <ClasesCard clases={clases} onChange={v => setList("clases", v)} />
 
-      {/* ── fila 3: parciales/tps + archivos ── */}
-      <div className="subj-row" style={{ display: "grid", gridTemplateColumns: "1fr 1.35fr", gap: 14 }}>
-        <Card>
-          <CardTitle icon="calendar">Parciales y TPs</CardTitle>
-          <div style={{ fontSize: 11.5, color: "var(--tx-3)", marginBottom: 8 }}>Poné una fecha y se agrega solo al <span style={{ color: "var(--org-deep)" }}>Calendario</span>. La estrella lo destaca ahí.</div>
-          {(fechas.length + tps.length) === 0 && <div style={{ fontSize: 13, color: "var(--tx-3)" }}>Sin fechas cargadas.</div>}
-          {fechas.map((it, i) => (
-            <div key={it.id || "f" + i} className="parcial-row" style={{ display: "flex", alignItems: "center", gap: 8, padding: "9px 0", fontSize: 13.5, borderBottom: "1px solid #eee4d4" }}>
-              <span style={{ flex: 1, minWidth: 0, cursor: "pointer" }} title="Tocar para editar" onClick={() => setEditFechaIdx(i)}>{it.t}</span>
-              {it.date && <span className="mono" style={{ fontSize: 10.5, color: it.important ? "var(--org-deep)" : "var(--tx-3)", flex: "0 0 auto", cursor: "pointer" }} onClick={() => setEditFechaIdx(i)}>{fmtFechaShort(it.date)}</span>}
-              {it.date && <span onClick={() => toggleFechaImportant(i)} title={it.important ? "Quitar destacado" : "Destacar en el calendario"} style={{ cursor: "pointer", display: "flex", flex: "0 0 auto" }}><Icon name="star" size={14} color={it.important ? "var(--org)" : "var(--tx-3)"} /></span>}
-              <span onClick={() => setEditFechaIdx(i)} title="Editar" style={{ cursor: "pointer", color: "var(--tx-3)", flex: "0 0 auto", display: "flex" }}><Icon name="edit" size={13} /></span>
-              <span onClick={() => delFecha(i)} style={{ cursor: "pointer", color: "var(--tx-3)", flex: "0 0 auto" }}><Icon name="x" size={13} /></span>
-            </div>
-          ))}
-          {tps.map((it, i) => (
-            <div key={"t" + i} className="parcial-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", fontSize: 13.5, color: "var(--tx-2)", borderBottom: "1px solid #eee4d4" }}><span>TP · {it.t}</span><span onClick={() => setList("tps", tps.filter((_, j) => j !== i))} style={{ cursor: "pointer", color: "var(--tx-3)" }}><Icon name="x" size={12} /></span></div>
-          ))}
-          <div className="parcial-add">
-            <input className="p-title" value={pTitle} placeholder="Parcial, TP o fecha…" onChange={e => setPTitle(e.target.value)} onKeyDown={e => e.key === "Enter" && addParcial()} />
-            <input className="p-date" type="date" value={pDate} onChange={e => setPDate(e.target.value)} title="Fecha (opcional)" />
-            <div className={`p-star${pImportant ? " on" : ""}`} onClick={() => setPImportant(v => !v)} title="Destacar en el calendario"><Icon name="star" size={16} color={pImportant ? "#fff" : "var(--org)"} /></div>
-            <button className="p-add" onClick={addParcial} title="Agregar"><Icon name="plus" size={16} /></button>
-          </div>
-        </Card>
-
+      {/* ── archivos ── */}
         <Card>
           <CardTitle icon="paperclip">Archivos</CardTitle>
           <div style={{ display: "flex", gap: 9, marginBottom: 12 }}>
@@ -680,7 +707,7 @@ const SubjectView = ({ subjectId, onBack, autoOpenPlanner, onPlannerConsumed }) 
               const count = files.filter(f => (f.folder || "material") === fd.k).length;
               const on = folder === fd.k;
               return (
-                <div key={fd.k} onClick={() => setFolder(fd.k)} style={{ flex: 1, background: on ? "var(--field)" : "var(--card)", border: "1px solid " + (on ? "var(--org)" : "var(--line)"), borderRadius: 11, padding: "10px 8px", textAlign: "center", cursor: "pointer", boxShadow: on ? "none" : "0 1.5px 0 #e0d5c3" }}>
+                <div key={fd.k} onClick={() => setFolder(fd.k)} style={{ flex: 1, background: on ? "var(--field)" : "var(--card)", border: "1px solid " + (on ? "var(--org)" : "var(--line)"), borderRadius: 11, padding: "10px 8px", textAlign: "center", cursor: "pointer", boxShadow: on ? "none" : "0 1.5px 0 var(--step)" }}>
                   <span style={{ color: "var(--ink)", display: "flex", justifyContent: "center" }}><Icon name={fd.icon} size={18} /></span>
                   <div style={{ fontWeight: 600, fontSize: 12.5, color: "var(--ink)", marginTop: 5 }}>{fd.label}</div>
                   <div style={{ fontSize: 11, color: "var(--tx-3)" }}>{count}</div>
@@ -690,7 +717,6 @@ const SubjectView = ({ subjectId, onBack, autoOpenPlanner, onPlannerConsumed }) 
           </div>
           <SubjectFiles files={folderFiles} onChange={onFolderChange} accent={s.color} />
         </Card>
-      </div>
 
       {editModal && <SubjectModal subject={s} onClose={() => setEditModal(false)} />}
       {editFechaIdx != null && fechas[editFechaIdx] && (

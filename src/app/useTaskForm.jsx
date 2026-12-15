@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { Icon } from './icons.jsx';
 import { useStore, uid, toast, isSubjectDone } from './store.jsx';
 import { Modal, Btn, Field, DatePicker } from './ui.jsx';
 import { syncTaskToCalendar } from './syncEngine.js';
@@ -44,7 +45,10 @@ export function useTaskForm({ subjectId = null, onAfterSave } = {}) {
     const title = form.t?.trim();
     if (!title) return toast("Poné un título");
 
-    const taskToSave = { ...form, t: title };
+    const { _nuevoPaso, ...limpio } = form;
+    const pendiente = (_nuevoPaso || "").trim();
+    const subs = pendiente ? [...(limpio.subs || []), { id: uid(), t: pendiente, d: false }] : limpio.subs;
+    const taskToSave = { ...limpio, ...(subs ? { subs } : {}), t: title };
 
     if (isEdit) {
       set(s => {
@@ -173,6 +177,20 @@ export function TaskFormModal({ hook }) {
               🗓 Se va a crear un evento en el Calendario
             </div>
           )}
+        </Field>
+        <Field label="Pasos" hint="opcional: partí la tarea en pasos chicos">
+          <div style={{ display: "grid", gap: 6 }}>
+            {(form.subs || []).map(st => (
+              <div key={st.id} className="row" style={{ gap: 10, alignItems: "center" }}>
+                <div className={`cbox${st.d ? " on" : ""}`} onClick={() => update("subs", form.subs.map(x => x.id === st.id ? { ...x, d: !x.d } : x))}>{st.d && <Icon name="check" size={12} color="#fff" />}</div>
+                <span style={{ flex: 1, minWidth: 0, textDecoration: st.d ? "line-through" : "none", color: st.d ? "var(--tx-3)" : undefined }}>{st.t}</span>
+                <span style={{ cursor: "pointer", color: "var(--tx-3)", display: "flex" }} onClick={() => update("subs", form.subs.filter(x => x.id !== st.id))} aria-label="Quitar paso"><Icon name="x" size={13} /></span>
+              </div>
+            ))}
+            <input className="input" placeholder="Agregar un paso y Enter" value={form._nuevoPaso || ""}
+              onChange={e => update("_nuevoPaso", e.target.value)}
+              onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); const t = (form._nuevoPaso || "").trim(); if (t) { update("subs", [...(form.subs || []), { id: uid(), t, d: false }]); update("_nuevoPaso", ""); } } }} />
+          </div>
         </Field>
       </div>
     </Modal>

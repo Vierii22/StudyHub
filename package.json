@@ -11,7 +11,14 @@
     "feedback": "node scripts/feedback.mjs",
     "test-ia": "node scripts/test-ia.mjs",
     "seguridad": "node scripts/seguridad.mjs",
-    "test-agenda": "node scripts/test-agenda.mjs"
+    "test-agenda": "node scripts/test-agenda.mjs",
+    "test-topes": "node scripts/test-topes.mjs",
+    "test-condicion": "node scripts/test-condicion.mjs",
+    "test-planes": "node scripts/test-planes.mjs",
+    "test-anotar": "node scripts/test-anotar.mjs",
+    "test-inicio": "node scripts/test-inicio.mjs",
+    "test-borrar": "node scripts/test-borrar.mjs",
+    "test-estudio": "node scripts/test-estudio.mjs"
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",

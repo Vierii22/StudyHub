@@ -4,6 +4,8 @@ import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import { Icon } from './icons.jsx';
 import { useStore, uid, toast, deriveCourseStatus, deriveEstado } from './store.jsx';
 import { Btn, Modal, Field, Seg, PageHead } from './ui.jsx';
+import { planAModelo, planesOfrecibles, norm } from './planes.js';
+import { CarreraResumen } from './carreraResumen.jsx';
 
 /* estado de una materia de Facultad → estado base del plan */
 const estadoToBase = (e) => (e === "aprobada" || e === "promocionada") ? "aprobada" : e === "regular" ? "regularizada" : e === "cursando" ? "cursando" : "no_cursada";
@@ -25,8 +27,8 @@ const SEM_OPTS = [{ id: "1", label: "1º cuat." }, { id: "2", label: "2º cuat."
 
 const STATUS_META = {
   aprobada:     { label: "Aprobada",      color: "#2f5e10", bg: "var(--green-bg)", border: "var(--green)" },
-  regularizada: { label: "Regularizada",  color: "var(--org-deep)", bg: "#F7E4D3", border: "var(--org)" },
-  cursando:     { label: "Cursando",      color: "var(--org-deep)", bg: "#F7E4D3", border: "var(--org)" },
+  regularizada: { label: "Regularizada",  color: "var(--org-deep)", bg: "var(--org-bg)", border: "var(--org)" },
+  cursando:     { label: "Cursando",      color: "var(--org-deep)", bg: "var(--org-bg)", border: "var(--org)" },
   disponible:   { label: "Podés cursarla",color: "var(--ink)",  bg: "var(--card)", border: "var(--line-2)" },
   bloqueada:    { label: "Bloqueada",     color: "var(--tx-3)", bg: "var(--off)", border: "var(--line)" },
 };
@@ -133,7 +135,7 @@ const SubjectNode = ({ s, computed, pos, onClick, linkState, linkingMode }) => {
         position: "absolute", left: pos.x, top: pos.y, width: COL_W - 24,
         background: meta.bg, border: `1.5px solid ${meta.border}`, borderRadius: 12,
         padding: "10px 12px", cursor: "pointer",
-        boxShadow: ring === "none" ? "0 2px 0 rgba(58,51,43,.08)" : `${ring}, 0 2px 0 rgba(58,51,43,.08)`,
+        boxShadow: ring === "none" ? "0 2px 0 rgba(22,20,28,.08)" : `${ring}, 0 2px 0 rgba(22,20,28,.08)`,
         opacity: dim ? 0.5 : 1, transition: "box-shadow .14s ease, opacity .14s ease",
       }}
     >
@@ -203,12 +205,45 @@ const BulkAddModal = ({ onClose, onAdd }) => {
 };
 
 /* ---------- pantalla principal ---------- */
+/* ---------- elegir carrera (planes de public/planes) ---------- */
+const CarreraModal = ({ tiene, onClose, onPick }) => {
+  const [lista, setLista] = React.useState(null);
+  const [err, setErr] = React.useState(false);
+  const [q, setQ] = React.useState("");
+  React.useEffect(() => {
+    fetch("/planes/index.json").then(r => r.json()).then(j => setLista(planesOfrecibles(j))).catch(() => setErr(true));
+  }, []);
+  const ql = norm(q);
+  const ver = (lista || []).filter(p => !ql || norm(`${p.universidad} ${p.sigla} ${p.carrera} ${p.facultad}`).includes(ql));
+  return (
+    <Modal title="Elegí tu carrera" icon="layers" onClose={onClose}
+      footer={<span className="link" style={{ color: "var(--tx-3)" }} onClick={onClose}>Cancelar</span>}>
+      <div style={{ display: "grid", gap: 12 }}>
+        <input className="input" placeholder="Buscá tu universidad o carrera" value={q} onChange={e => setQ(e.target.value)} />
+        {err && <div className="small">No pude cargar la lista. Revisá tu conexión.</div>}
+        {lista && !ver.length && <div className="small">Todavía no tenemos ese plan cargado. Podés armar el tuyo con "Nueva materia" o "Cargar varias".</div>}
+        {ver.map(p => (
+          <button key={p.archivo} className="chat-fn" onClick={() => onPick(p)} style={{ alignItems: "center" }}>
+            <div style={{ flex: 1, textAlign: "left" }}>
+              <div className="h3">{p.carrera}</div>
+              <div className="small">{p.universidad} · {p.facultad} · plan {p.plan} · {p.materias} materias</div>
+            </div>
+            <span className="chip" style={{ flex: "0 0 auto" }}>{p.estado === "verificado" ? "Verificado" : "Cargado"}</span>
+          </button>
+        ))}
+        {tiene > 0 && <div className="small" style={{ color: "var(--tx-3)" }}>Ojo: esto reemplaza el mapa actual. Las materias que ya tenés en Facultad conservan su estado.</div>}
+      </div>
+    </Modal>
+  );
+};
+
 const Correlatividades = () => {
   const [data, set] = useStore();
   const subjects = data.plan.subjects;
   const [modal, setModal] = React.useState(null);
   const [bulkOpen, setBulkOpen] = React.useState(false);
   const [linking, setLinking] = React.useState(null); /* { id, kind: 'cursar'|'final' } */
+  const [carreraOpen, setCarreraOpen] = React.useState(false);
   /* ojo: el store muta data.plan.subjects in-place (misma referencia),
      por eso NO se memoiza en base a `subjects` — un useMemo con esa
      dependencia queda stale después de agregar/editar una materia. */
@@ -252,6 +287,23 @@ const Correlatividades = () => {
     toast(added ? `${added} materia${added !== 1 ? "s" : ""} traída${added !== 1 ? "s" : ""} ✓` : "Ya estaban todas cargadas");
   };
 
+  /* cargar el plan oficial de una carrera (public/planes): reemplaza el mapa, conservando el estado de las materias que ya tenés en Facultad */
+  const cargarCarrera = async (p) => {
+    try {
+      const r = await fetch(`/planes/${p.archivo}`);
+      if (!r.ok) throw new Error("http " + r.status);
+      const plan = await r.json();
+      const estados = {};
+      (data.subjects || []).forEach(sub => { estados[norm(sub.name)] = deriveEstado(sub); });
+      /* lo que ya marcaste a mano en el mapa también se respeta */
+      (data.plan.subjects || []).forEach(x => { if (x.base && x.base !== "no_cursada" && !estados[norm(x.name)]) estados[norm(x.name)] = x.base === "aprobada" ? "aprobada" : x.base === "regularizada" ? "regular" : "cursando"; });
+      const mapa = planAModelo(plan, estados);
+      set(s => { s.plan.subjects = mapa; s.plan.carrera = { archivo: p.archivo, sigla: p.sigla, carrera: p.carrera, plan: p.plan, estado: p.estado }; });
+      setCarreraOpen(false);
+      toast(`Cargué ${mapa.length} materias de ${p.carrera} ✓`);
+    } catch (e) { toast("No pude cargar el plan. Probá de nuevo."); }
+  };
+
   /* agregar varias de una (del modal de carga rápida) */
   const addBulk = (names, year) => {
     set(s => {
@@ -291,8 +343,9 @@ const Correlatividades = () => {
   const linkingSubj = linking && subjects.find(x => x.id === linking.id);
 
   return (
-    <div className="page page-wide" style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+    <div className="page page-wide" style={{ display: "flex", flexDirection: "column", minHeight: "100%" }}>
       <PageHead title="Plan de correlatividades" meta="BETA · lienzo con zoom — arrastrá y hacé scroll para acercar">
+        <Btn variant="secondary" icon="layers" onClick={() => setCarreraOpen(true)}>Mi carrera</Btn>
         <Btn variant="secondary" icon="layers" onClick={importFromFacultad}>Traer de Facultad</Btn>
         <Btn variant="secondary" icon="plus" onClick={() => setBulkOpen(true)}>Cargar varias</Btn>
         <Btn variant="primary" icon="plus" onClick={() => setModal("new")}>Nueva materia</Btn>
@@ -317,17 +370,20 @@ const Correlatividades = () => {
         </div>
       )}
 
+      {!linking && <CarreraResumen materias={subjects} />}
+
       {subjects.length === 0 ? (
         <div className="card" style={{ textAlign: "center", padding: 40 }}>
           <div className="h3" style={{ marginBottom: 8 }}>Todavía no cargaste tu plan</div>
           <div className="small" style={{ marginBottom: 16, maxWidth: 420, marginLeft: "auto", marginRight: "auto" }}>Traé las materias que ya tenés en Facultad, cargá varias juntas, o agregá una por una. Después vinculás las correlativas tocándolas en el mapa.</div>
           <div className="row" style={{ gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-            <Btn variant="primary" icon="layers" onClick={importFromFacultad}>Traer de Facultad</Btn>
+            <Btn variant="primary" icon="layers" onClick={() => setCarreraOpen(true)}>Elegir mi carrera</Btn>
+            <Btn variant="secondary" icon="layers" onClick={importFromFacultad}>Traer de Facultad</Btn>
             <Btn variant="secondary" icon="plus" onClick={() => setBulkOpen(true)}>Cargar varias</Btn>
           </div>
         </div>
       ) : (
-        <div className="card card-flush" style={{ flex: 1, overflow: "hidden", position: "relative", minHeight: 480 }}>
+        <div className="card card-flush" style={{ flex: "1 0 520px", overflow: "hidden", position: "relative", minHeight: 520 }}>
           <TransformWrapper minScale={0.3} maxScale={2} initialScale={0.6} limitToBounds={false}>
             <TransformComponent wrapperStyle={{ width: "100%", height: "100%" }}>
               <div style={{ position: "relative", padding: 24 }}>
@@ -358,6 +414,7 @@ const Correlatividades = () => {
           onLink={(id) => { setModal(null); setLinking({ id, kind: "cursar" }); }}
         />
       )}
+      {carreraOpen && <CarreraModal tiene={subjects.length} onClose={() => setCarreraOpen(false)} onPick={cargarCarrera} />}
       {bulkOpen && <BulkAddModal onClose={() => setBulkOpen(false)} onAdd={addBulk} />}
     </div>
   );

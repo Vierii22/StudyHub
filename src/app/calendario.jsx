@@ -425,45 +425,67 @@ const WeekView = ({ viewDate, events, subjects, onDay, onEvent, onMoveEvent }) =
   );
 };
 
-/* ---------- vista MES ---------- */
-const MonthView = ({ viewDate, events, subjects, onDay, onEvent }) => {
+/* ---------- vista MES + hoja del día (diseño FacuDeck: Pantalla Calendario) ----------
+   Días compactos con puntos del color de cada cosa; los de parcial van con aro.
+   Tocar un día lo muestra abajo (al lado en la PC) sin abrir ventanas. */
+const FILTROS = [["todo", "Todo"], ["clase", "Clases"], ["parcial", "Parciales"], ["entrega", "Entregas"], ["estudio", "Estudio"], ["otro", "Otros"]];
+const TIPO_L = { clase: "Clase", parcial: "Parcial", entrega: "Entrega", estudio: "Estudio", otro: "Evento" };
+const tipoDe = (e) => ["clase", "parcial", "entrega", "estudio"].includes(e.kind) ? e.kind : "otro";
+const colorEv = (e, subjects) => subjOf(e, subjects)?.color || e.color || "var(--org)";
+const fechaIso = (y, m, d) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+
+const MonthView = ({ viewDate, events, subjects, sel, onSel, onEvent, onNew }) => {
   const vYear = viewDate.getFullYear(), vMonth = viewDate.getMonth();
-  const today = new Date();
-  const isCurrentMonth = vYear === today.getFullYear() && vMonth === today.getMonth();
-  const todayDay = isCurrentMonth ? today.getDate() : -1;
+  const hoy = todayISO();
   const daysInMonth = new Date(vYear, vMonth + 1, 0).getDate();
   const offset = (new Date(vYear, vMonth, 1).getDay() + 6) % 7;
-  const evByDay = (d) => events.filter(e => evMonth(e) === vMonth && evYear(e) === vYear && evDay(e) === d);
+  const delMes = events.filter(e => evMonth(e) === vMonth && evYear(e) === vYear);
+  const porDia = {};
+  delMes.forEach(e => (porDia[evDay(e)] ||= []).push(e));
+  /* día elegido: el que tocaste, o hoy si estás en este mes, o el 1 */
+  const elegido = sel && sel.startsWith(fechaIso(vYear, vMonth, 1).slice(0, 7)) ? sel : (hoy.startsWith(fechaIso(vYear, vMonth, 1).slice(0, 7)) ? hoy : fechaIso(vYear, vMonth, 1));
+  const delDia = events.filter(e => e.date === elegido).sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"));
+  const fecha = new Date(elegido + "T12:00");
+  const titulo = elegido === hoy ? "Hoy" : fecha.toLocaleDateString("es-AR", { weekday: "long", day: "numeric" });
 
   return (
-    <div className="cal-scroll">
-      <div className="grid cal-month-grid" style={{ gridTemplateColumns: "repeat(7,1fr)", gap: 10 }}>
-        {DOW_ES.map(d => <div key={d} className="mono" style={{ textAlign: "center", fontSize: 10, color: "var(--tx-3)", paddingBottom: 4 }}>{d}</div>)}
-        {Array.from({ length: offset }).map((_, i) => <div key={"b" + i} />)}
+    <div className="mes">
+      <div className="mes-grilla">
+        {["L", "M", "M", "J", "V", "S", "D"].map((d, i) => <span key={i} className="mes-dow">{d}</span>)}
+        {Array.from({ length: offset }).map((_, i) => <span key={"b" + i} />)}
         {Array.from({ length: daysInMonth }, (_, i) => i + 1).map(d => {
-          const evs = evByDay(d);
-          const isToday = d === todayDay;
-          const important = evs.some(e => e.important);
-          const featured = evs.find(e => e.kind === "entrega") || evs.find(e => e.kind === "parcial");
-          const rest = evs.filter(e => e !== featured);
+          const iso = fechaIso(vYear, vMonth, d);
+          const evs = porDia[d] || [];
+          const aro = evs.find(e => e.kind === "parcial" || e.important);
+          const puntos = evs.filter(e => e !== aro).slice(0, 3);
           return (
-            <div key={d} onClick={() => onDay(d)} className="cal-month-cell" style={important ? { boxShadow: "inset 0 0 0 2px var(--org)", background: "rgba(217,85,31,.05)" } : undefined}>
-              {featured && (
-                <div className={`cal-month-chip ${featured.kind}`}>
-                  <Icon name={featured.kind === "entrega" ? "flag" : "fire"} size={10} /> {featured.title}
-                </div>
-              )}
-              <div className="cal-month-daynum" style={isToday ? { background: "var(--org)", color: "#fff" } : undefined}>{d}</div>
-              <div style={{ display: "grid", gap: 3, marginTop: 4 }}>
-                {rest.slice(0, 2).map(e => (
-                  <div key={e.id} onClick={ev => { ev.stopPropagation(); onEvent(e); }} className="row" style={{ gap: 4, alignItems: "center", fontSize: 10, overflow: "hidden" }}>
-                    <span style={{ width: 5, height: 5, borderRadius: 99, flex: "0 0 auto", background: e.kind === "estudio" ? "var(--org)" : e.kind === "clase" ? "var(--tx-2)" : e.color }} />
-                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "var(--tx-2)" }}>{e.title}</span>
-                  </div>
-                ))}
-                {rest.length > 2 && <div className="mono" style={{ fontSize: 9, color: "var(--tx-3)" }}>+{rest.length - 2} más</div>}
-              </div>
-            </div>
+            <button key={d} type="button" className={`mes-dia${iso === elegido ? " sel" : ""}${iso === hoy ? " hoy" : ""}`}
+              onClick={() => onSel(iso)} aria-pressed={iso === elegido}
+              aria-label={`${d}: ${evs.length ? evs.map(e => e.title).join(", ") : "sin eventos"}`}>
+              <span className="num" style={aro ? { boxShadow: `inset 0 0 0 2px ${colorEv(aro, subjects)}` } : undefined}>{d}</span>
+              <span className="puntos">{puntos.map(e => <i key={e.id} style={{ background: colorEv(e, subjects) }} />)}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mes-hoja">
+        <div className="mes-hoja-cab">
+          <h2>{titulo}</h2>
+          <span>{delDia.length === 1 ? "1 evento" : `${delDia.length} eventos`}</span>
+          <button type="button" onClick={() => onNew(elegido)} aria-label="Nuevo evento este día"><Icon name="plus" size={16} /></button>
+        </div>
+        {delDia.length === 0 && <div className="mes-vacio">Nada anotado este día.</div>}
+        {delDia.map(e => {
+          const sj = subjOf(e, subjects);
+          const t = tipoDe(e);
+          return (
+            <button key={e.id} type="button" className="mes-ev" onClick={() => onEvent(e)}>
+              <span className="hora">{e.time || "—"}</span>
+              <span className="barra" style={{ background: colorEv(e, subjects) }} />
+              <span className="tx"><b>{e.title}</b>{sj && sj.name !== e.title && <small>{sj.name}</small>}</span>
+              <span className={`tipo ${t}`}>{TIPO_L[t]}</span>
+            </button>
           );
         })}
       </div>
@@ -516,29 +538,14 @@ const YearView = ({ year, events, onOpenMonth }) => (
   </div>
 );
 
-/* ---------- modal: TODOS los eventos de un día (se abre desde la vista mes) ---------- */
-const DayEventsModal = ({ iso, events, subjects, onClose, onEventClick, onNew }) => {
-  const p = parseDate(iso);
-  const dayEvents = events.filter(e => e.date === iso).sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"));
-  const label = p ? `${DOW_ES[(new Date(p.year, p.month, p.day).getDay() + 6) % 7]} ${p.day} de ${MONTHS_ES[p.month].toLowerCase()}` : "Eventos";
-  const important = dayEvents.some(e => e.important);
-  return (
-    <Modal title={label} sub={`${dayEvents.length} evento${dayEvents.length !== 1 ? "s" : ""}${important ? " · día destacado" : ""}`} icon={important ? "star" : "calendar"} onClose={onClose}
-      footer={<><span className="link" onClick={onClose} style={{ color: "var(--tx-3)", cursor: "pointer" }}>Cerrar</span><Btn variant="primary" icon="plus" onClick={onNew}>Nuevo evento</Btn></>}>
-      {dayEvents.length === 0
-        ? <div style={{ fontSize: 13.5, color: "var(--tx-3)", padding: "8px 0 4px" }}>No hay eventos este día. Agregá uno con el botón de abajo.</div>
-        : <div className="day-ev-list" style={{ display: "grid", gap: 10 }}>{dayEvents.map(e => <EventCard key={e.id} e={e} subj={subjOf(e, subjects)} onClick={() => onEventClick(e)} />)}</div>}
-    </Modal>
-  );
-};
-
 /* ---------- bloques "Estudiar · materia" derivados del planificador (Fase 5) ----------
    El planificador ahora ubica por HORA real (antes eran 3 franjas fijas
    Mañana/Tarde/Noche). p.franja es un número de hora (9, 14, 21…) desde
    ese cambio; los planes viejos con "m"/"t"/"n" siguen andando mapeados
    a una hora representativa, para no perder lo ya ubicado. */
 const FRANJA_TIME_LEGACY = { m: "09:00", t: "15:00", n: "20:00" };
-const horaAtime = (franja) => typeof franja === "number" ? `${String(franja).padStart(2, "0")}:00` : (FRANJA_TIME_LEGACY[franja] || "");
+const hhmm = (h) => { const m = Math.round(h * 60); return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+const horaAtime = (franja) => typeof franja === "number" ? hhmm(franja) : (FRANJA_TIME_LEGACY[franja] || "");
 function deriveStudyEvents(subjects) {
   const out = [];
   (subjects || []).forEach(s => {
@@ -633,7 +640,8 @@ function deriveClassEvents(subjects) {
 const Calendario = ({ onOpenSubjectPlanner }) => {
   const [data, set] = useStore();
   const [modal, setModal] = React.useState(null);
-  const [dayModal, setDayModal] = React.useState(null); /* iso del día para ver todos sus eventos */
+  const [diaSel, setDiaSel] = React.useState(null); /* día elegido en la vista Mes */
+  const [filtro, setFiltro] = React.useState("todo");
   const [vista, setVista] = React.useState("mes");
   const [viewDate, setView] = React.useState(() => new Date());
   const icsRef = React.useRef();
@@ -657,6 +665,8 @@ const Calendario = ({ onOpenSubjectPlanner }) => {
     setModal({ event: ev });
   };
   const today = new Date();
+  const filtrados = filtro === "todo" ? events : events.filter(e => tipoDe(e) === filtro);
+  const nuevoEn = (iso) => setModal({ day: parseInt(iso.slice(8, 10)), month: parseInt(iso.slice(5, 7)) - 1, year: parseInt(iso.slice(0, 4)) });
 
   const label = vista === "año"
     ? String(viewDate.getFullYear())
@@ -732,14 +742,15 @@ const Calendario = ({ onOpenSubjectPlanner }) => {
         </div>
       </div>
 
-      {vista === "semana" && <WeekView viewDate={viewDate} events={events} subjects={data.subjects} onDay={(iso) => setModal({ day: parseInt(iso.slice(8, 10)), month: parseInt(iso.slice(5, 7)) - 1, year: parseInt(iso.slice(0, 4)) })} onEvent={onEventClick} onMoveEvent={moveEvent} />}
-      {vista === "mes" && <MonthView viewDate={viewDate} events={events} subjects={data.subjects} onDay={(d) => setDayModal(`${viewDate.getFullYear()}-${String(viewDate.getMonth() + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`)} onEvent={onEventClick} />}
-      {vista === "año" && <YearView year={viewDate.getFullYear()} events={events} onOpenMonth={(m) => { setView(new Date(viewDate.getFullYear(), m, 1)); setVista("mes"); }} />}
+      {vista !== "año" && (
+        <div className="cal-filtros" role="group" aria-label="Filtrar">
+          {FILTROS.map(([id, l]) => <button key={id} type="button" className={filtro === id ? "on" : ""} aria-pressed={filtro === id} onClick={() => setFiltro(id)}>{l}</button>)}
+        </div>
+      )}
 
-      {dayModal && <DayEventsModal iso={dayModal} events={events} subjects={data.subjects}
-        onClose={() => setDayModal(null)}
-        onEventClick={(e) => { setDayModal(null); onEventClick(e); }}
-        onNew={() => { const p = parseDate(dayModal); setDayModal(null); setModal({ day: p.day, month: p.month, year: p.year }); }} />}
+      {vista === "semana" && <WeekView viewDate={viewDate} events={filtrados} subjects={data.subjects} onDay={(iso) => nuevoEn(iso)} onEvent={onEventClick} onMoveEvent={moveEvent} />}
+      {vista === "mes" && <MonthView viewDate={viewDate} events={filtrados} subjects={data.subjects} sel={diaSel} onSel={setDiaSel} onEvent={onEventClick} onNew={nuevoEn} />}
+      {vista === "año" && <YearView year={viewDate.getFullYear()} events={events} onOpenMonth={(m) => { setView(new Date(viewDate.getFullYear(), m, 1)); setVista("mes"); }} />}
 
       {modal && <EventModal day={modal.day} month={modal.month} year={modal.year} event={modal.event} series={modal.series} onClose={() => setModal(null)} />}
     </div>

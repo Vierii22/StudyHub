@@ -2,6 +2,7 @@
 // puede usar (antes cualquiera con curl gastaba nuestra cuota de Gemini).
 // Cada rechazo queda en el registro de seguridad (api/_seguridad.js).
 const { registrar } = require('./_seguridad');
+const { chequearTope } = require('./_topes');
 const ALLOWED_ORIGINS = [
   'https://studyhub.com.ar',
   'https://www.studyhub.com.ar',
@@ -13,7 +14,7 @@ const ALLOWED_ORIGINS = [
 /* Límites de entrada — cortan el abuso por payloads gigantes */
 const MAX_MESSAGES = 40;
 const MAX_CHARS = 24000;
-const MAX_SYSTEM_CHARS = 12000;
+const MAX_SYSTEM_CHARS = 20000; /* el manual de la app ya pasa los 12.000: con menos se cortaba el final */
 
 /* Rate limit por usuario, contado en la base (compartido entre todas las
    instancias serverless). Si la base no responde caemos al contador en
@@ -110,11 +111,20 @@ module.exports = async function handler(req, res) {
     return res.status(429).json({ error: 'Estás yendo muy rápido. Esperá unos minutos.' });
   }
 
-  const { messages, systemPrompt } = req.body || {};
+  const { messages, systemPrompt, tipo } = req.body || {};
   if (!Array.isArray(messages) || !messages.length) return res.status(400).json({ error: 'Bad request' });
   if (messages.length > MAX_MESSAGES) {
     await registrar(req, 'pedido_gigante', { usuario: userId, mensajes: messages.length });
     return res.status(413).json({ error: 'Conversación demasiado larga.' });
+  }
+
+  /* Topes por mes (plan gratis / pase / pro + tope de gasto de toda la app).
+     Solo actúa con IA_TOPES_ACTIVOS=1; ver api/_topes.js. Va después de
+     validar el pedido para no gastar cupo en pedidos rotos. */
+  const tope = await chequearTope(userId, tipo);
+  if (!tope.ok) {
+    await registrar(req, 'tope_ia', { usuario: userId, motivo: tope.motivo, plan: tope.plan });
+    return res.status(tope.status).json({ error: tope.error, motivo: tope.motivo, plan: tope.plan, usos: tope.usos, max: tope.max });
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
@@ -188,7 +198,7 @@ module.exports = async function handler(req, res) {
 
     const data = await resp.json();
     const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sin respuesta de la IA.';
-    res.json({ text });
+    res.json({ text, ...(tope.max != null ? { cupo: { usos: tope.usos, max: tope.max, plan: tope.plan } } : {}) });
   } catch (e) {
     console.error('Chat handler error:', e);
     res.status(500).json({ error: 'Error interno.' });

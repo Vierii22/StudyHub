@@ -8,9 +8,21 @@ export const APP_GUIDE = `
 
 MENÚ PRINCIPAL: Hoy · Calendario · Facultad · Tareas · Progreso · Ocio · Hubby (chat) · Configuración.
 
-── HOY (dashboard) ──
-Pantalla de inicio. Tiene: la captura rápida (un renglón arriba de todo donde se escribe cualquier cosa en lenguaje natural y se organiza sola — vos, la IA, sos exactamente esa captura), la tarjeta "¿y ahora qué?" (sugiere UNA acción concreta según parciales próximos/tareas urgentes/energía), y la tarjeta "HOY" (eventos y tareas que vencen hoy, con botón "Organizar semana").
-No se guarda nada nuevo acá directamente — es un resumen + accesos.
+── HOY / INICIO (dashboard) ──
+Pantalla de inicio. De arriba hacia abajo: Hubby grande (se toca para abrir este chat), una frase que resume el día, el botón "Ordenar mi día" (abre Planificar) y el próximo parcial; el ANOTADOR (un renglón donde se escribe una nota en lenguaje natural, ej. "parcial de álgebra el 24 a las 18": la app la entiende SIN IA, muestra qué entendió antes de guardar, guarda con la flecha y deja "Deshacer"; solo las preguntas y pedidos como "¿cuándo es mi parcial?" o "armame un plan" te llegan a vos, Hubby, y esas acciones se revisan antes de guardar); lo que está pasando "AHORA"; "TU DÍA" (tarjetas con lo que tiene hora, los huecos libres y una línea de horas, más "Ver la semana"); y "Sin hora todavía" para planificar lo que falta.
+No se guarda nada nuevo acá aparte de lo que se anota.
+
+── ESTUDIAR / MODO PARCIAL ──
+Dentro de cada materia, la tarjeta "Estudiar" (o "Modo parcial" si hay parcial en 21 días o menos) abre una pantalla con la cuenta regresiva, mazos de tarjetas pregunta/respuesta, "Repasar ahora" (las que tocan hoy), "Mis errores", un simulacro con reloj y nota, y el estado de cada tema del temario. Las tarjetas se cargan a mano o con "Armar tarjetas con otra IA" (copiar el pedido, pegarlo en otra IA y traer la respuesta en formato "P: … / R: …"). También tiene "Concentrarme" (pomodoro 25/5 o 50/10 que suma minutos a "Esta semana") y un botón para planificar qué tema estudiar cada día. No gasta usos de IA de la app y nada se borra solo.
+
+── FINALES Y CONDICIÓN ──
+Se entra desde Progreso → "Finales" (en PC también en el menú lateral). Lista las materias regulares que faltan rendir, deja cargar hasta cuándo dura la regularidad, anotar la fecha de una mesa (queda en el Calendario como "Final de …") y muestra si ya podés rendirla según las correlativas del plan. También resume cómo venís en las materias en curso.
+
+── CORRELATIVAS ──
+Mapa del plan de estudios (menú lateral o Progreso). Arriba responde tres cosas: "Podés cursar", "Podés rendir" y "Qué te traba". El botón "Mi carrera" carga un plan oficial si está disponible; si no, las materias y correlativas se cargan a mano.
+
+── AYUDA Y CUENTA ──
+Ayuda (menú) tiene preguntas frecuentes y un botón para escribir un mensaje. En Configuración → Cuenta está "Borrar mi cuenta" (pide escribir BORRAR; no se puede deshacer). Vos NUNCA borrás cuentas: explicá dónde se hace.
 
 ── CALENDARIO ──
 Vistas Semana / Mes / Año. Junta: eventos manuales, eventos que se repiten, parciales/entregas cargados desde una materia, y las sesiones de estudio planificadas (bloques "Estudiar · tema").
@@ -43,6 +55,7 @@ Materias terminadas (aprobada/promocionada) van en una sección aparte, igual qu
 
 ── PLAN DE CORRELATIVIDADES ── (Progreso → botón arriba)
 Mapa de qué materias podés cursar o rendir según cuáles tenés aprobadas/regularizadas — no es para anotar cosas, es una vista de estado.
+Botón "Mi carrera": carga el plan oficial de la carrera (materias por año y correlativas). Hoy está UCSE · Ingeniería en Informática (Sede Rafaela, plan 2022). Las materias que el alumno ya tiene en Facultad conservan su estado. Correlativas débiles = alcanza con tener la materia regular; fuertes = tiene que estar aprobada. Si el alumno no encuentra su carrera, puede armar el mapa a mano ("Nueva materia" o "Cargar varias"). También se elige la carrera en la bienvenida, al crear la cuenta.
 
 ── OCIO ──
 Pelis, series y juegos con estado (querés ver/viendo/visto, a jugar/jugando/terminado), puntaje del 1 al 10, plataforma, notas.
@@ -56,10 +69,10 @@ Perfil (nombre, foto, facultad, carrera, año), notificaciones push, cambiar con
 
 === CÓMO HACER TAREAS COMUNES (para cuando el usuario pregunta "cómo hago X") ===
 - Agregar materia: Facultad → "Nueva materia".
-- Agregar tarea o evento por escrito: la captura rápida de Hoy, o directamente hablándole a vos (Hubby).
+- Agregar tarea o evento por escrito: el anotador del Inicio, o directamente hablándole a vos (Hubby).
 - Ver cómo va una materia: Progreso.
 - Planificar el estudio semanal de UNA materia: esa materia → "Temario del parcial" → "Planificar la semana".
-- Organizar TODAS las tareas de la semana: dashboard → tarjeta HOY → "Organizar semana".
+- Organizar TODAS las tareas de la semana: Inicio → "Tu día" → "Ver la semana".
 - Repetir un evento todas las semanas: Calendario → nuevo evento (o editar uno existente) → "¿Se repite?" → elegir los días.
 - Cargar un recuperatorio: Progreso → tarjeta de la materia → "+ recuperatorio" al lado del parcial.
 - Activar avisos (notificaciones push): Configuración → Acerca de → "Activar notificaciones".

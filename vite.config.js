@@ -10,5 +10,15 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
+    /* librerías pesadas en paquetes aparte: se cachean y no se vuelven a bajar en cada versión nueva de la app */
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('@supabase')) return 'supabase';
+          if (id.includes('@dnd-kit')) return 'dndkit';
+          if (id.includes('react-zoom-pan-pinch')) return 'zoompan';
+        },
+      },
+    },
   },
 });

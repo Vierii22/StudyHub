@@ -1,12 +1,13 @@
 import React from 'react';
 
 import { Icon } from './icons.jsx';
-import { Store, useStore, toast } from './store.jsx';
+import { Store, useStore, toast, ACCENTS } from './store.jsx';
 import { Btn, MonoLabel, PageHead, Field, Toggle } from './ui.jsx';
 import { useInstallState, promptInstall } from './pwaInstall.js';
 import { InstallSheet } from './installSheet.jsx';
 import { usePushNotifications } from './pushNotifications.js';
 import { supabase } from '../supabase.js';
+import { BorrarCuenta } from './borrarCuenta.jsx';
 import { SupabaseStorage } from '../storage.js';
 
 /* ============================================================
@@ -119,7 +120,7 @@ const ROLES_CONFIG = [
   { id: "work", label: "Trabajo",      emoji: "💼" },
 ];
 
-const ConfigSection = ({ onLogout, initialTab }) => {
+const ConfigSection = ({ onLogout, initialTab, onNav }) => {
   const [data, set] = useStore();
   const [tab, setTab] = React.useState(initialTab || "perfil");
 
@@ -182,6 +183,11 @@ const ConfigSection = ({ onLogout, initialTab }) => {
             </div>
           ))}
           <div className="cfg-sep"></div>
+          {onNav && (
+            <div className="row cfg-tab" style={{ gap: 11, padding: "10px 13px", borderRadius: "var(--r)", cursor: "pointer", fontSize: 13.5, fontWeight: 600, color: "var(--tx-2)", whiteSpace: "nowrap" }} onClick={() => onNav("ayuda")}>
+              <Icon name="info" size={16} />Ayuda
+            </div>
+          )}
           <div className="row cfg-tab" style={{ gap: 11, padding: "10px 13px", borderRadius: "var(--r)", cursor: "pointer", fontSize: 13.5, fontWeight: 600, color: "var(--org-deep)", whiteSpace: "nowrap" }} onClick={onLogout}>
             <Icon name="logout" size={16} />Cerrar sesión
           </div>
@@ -206,6 +212,20 @@ const ConfigSection = ({ onLogout, initialTab }) => {
               <Field label="Nombre"><input className="input" value={p.name || ""} onChange={e => { upProfile("name", e.target.value); upProfile("initial", e.target.value[0]?.toUpperCase() || p.initial); }} /></Field>
               <Field label="Inicial avatar"><input className="input" value={p.initial || ""} maxLength={1} onChange={e => upProfile("initial", e.target.value.toUpperCase())} /></Field>
             </div>
+
+            {/* color de acento de toda la app (diseño FacuDeck) */}
+            <Field label="Color de la app">
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                {ACCENTS.map(([id, nombre, hex]) => {
+                  const on = (data.settings?.color || ACCENTS[0][0]) === id;
+                  return (
+                    <button key={id} type="button" title={nombre} aria-label={nombre} aria-pressed={on}
+                      onClick={() => set(s => { s.settings.color = id; })}
+                      style={{ width: 34, height: 34, borderRadius: 17, border: "none", background: hex, cursor: "pointer", boxShadow: on ? `0 0 0 3px var(--card), 0 0 0 5px ${hex}` : "none", transition: "box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out)" }} />
+                  );
+                })}
+              </div>
+            </Field>
 
             {/* selector de rol — igual que en el onboarding */}
             <Field label="¿A qué te dedicás?">
@@ -273,6 +293,8 @@ const ConfigSection = ({ onLogout, initialTab }) => {
                 🗑 Borrar todos mis datos
               </span>
             </div>
+
+            <BorrarCuenta />
           </div>}
 
           {/* ── ACERCA DE ── */}

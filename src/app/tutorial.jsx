@@ -11,13 +11,13 @@ import { useStore } from './store.jsx';
    ============================================================ */
 const STEPS = [
   { pose: "saluda",   icon: null,       title: "¡Hola! Soy Hubby",      body: "Te muestro StudyHub en un minuto. Podés saltarte esto cuando quieras y verlo de nuevo desde Configuración." },
-  { pose: "idea",     icon: "home",     title: "Hoy",                   body: "Tu inicio: escribí cualquier cosa en el anotador y la IA la organiza sola. Mirá el “¿y ahora qué?” y las tareas del día." },
+  { pose: "idea",     icon: "home",     title: "Inicio",                body: "Escribí cualquier cosa en el anotador (“parcial de álgebra el 24”) y se guarda solo donde va. Abajo tenés tu día con los huecos libres." },
   { pose: "vamos",    icon: "calendar", title: "Calendario",            body: "Semana, mes y año. Arrastrá eventos entre días, tocá un día para ver todo, y destacá los parciales importantes." },
   { pose: "pensando", icon: "layers",   title: "Facultad",              body: "Tus materias: temario dividido en unidades, archivos, aula virtual y “Planificar la semana” arrastrando los temas." },
   { pose: "contento", icon: "check",    title: "Tareas",                body: "Todas tus tareas juntas, agrupadas por materia o por fecha. Lo que completás hoy se cuenta y se reinicia cada día." },
   { pose: "festejo",  icon: "target",   title: "Progreso",              body: "Cargá tus notas y el estado de cada materia se calcula solo. Acá también está tu Plan de correlatividades." },
   { pose: "idle",     icon: "film",     title: "Ocio",                  body: "Pelis, series y juegos con estado y puntaje — para cuando cortás de estudiar." },
-  { pose: "chat",     icon: "chat",     title: "Hablá conmigo",         body: "Tocá mi carita abajo a la izquierda para el chat con IA, o escribime directo en la captura rápida de Hoy." },
+  { pose: "chat",     icon: "chat",     title: "Hablá conmigo",         body: "Tocame en el Inicio o en el botón redondo de abajo para charlar. También podés preguntarme desde el anotador." },
 ];
 
 function Tutorial() {

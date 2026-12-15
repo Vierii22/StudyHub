@@ -111,6 +111,8 @@ export function applyAction(a) {
           status: "pendiente",
           done: false,
         };
+        /* hora (decimal: 8.5 = 8:30), cuando la nota la trae */
+        if (dueDate && typeof a.franja === "number" && a.franja >= 0 && a.franja < 24) task.franja = a.franja;
         Store.set(s => { if (!s.tasks) s.tasks = []; s.tasks.push(task); });
         if (dueDate) syncTaskToCalendar(task, Store.get(), Store.set);
         return { ok: true, label: `Tarea “${t}” agregada` };

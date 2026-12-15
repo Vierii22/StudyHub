@@ -1,0 +1,12 @@
+[
+  {
+    "archivo": "ucse-ingenieria-en-informatica.json",
+    "universidad": "Universidad Católica de Santiago del Estero",
+    "sigla": "UCSE",
+    "facultad": "Sede Rafaela",
+    "carrera": "Ingeniería en Informática",
+    "plan": "2022",
+    "estado": "verificado",
+    "materias": 47
+  }
+]

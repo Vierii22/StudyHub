@@ -1,0 +1,24 @@
+// Prueba de "¿Llegás a promocionar?" (src/app/notasLogic.js). Uso: npm run test-condicion
+import { condicionPromo, resumenPromo, deriveEstado } from '../src/app/notasLogic.js';
+let f = 0; const ok = (c, m) => { console.log(`${c ? '✓' : '✗'} ${m}`); if (!c) f++; };
+const S = (grades, ev = {}) => ({ grades, eval: { parciales: 2, coloquio: false, final: true, aprobaModo: 'ambos', promo: { on: true, mode: 'promedio', threshold: 7 }, ...ev } });
+let c;
+c = condicionPromo(S({})); ok(c.k === 'va' && /7 o más de promedio en los 2/.test(c.hint), 'sin notas: necesitás 7 de promedio en los 2');
+c = condicionPromo(S({ p1: 8 })); ok(c.k === 'va' && c.need === 6 && /6 o más en el parcial que falta/.test(c.hint), 'P1=8: necesitás 6 en el que falta');
+c = condicionPromo(S({ p1: 5 })); ok(c.k === 'va' && c.need === 9, 'P1=5: necesitás 9');
+c = condicionPromo(S({ p1: 4 })); ok(c.k === 'va' && c.need === 10, 'P1=4: todavía puede, necesita 10');
+c = condicionPromo(S({ p1: 4 }, { promo: { on: true, mode: 'promedio', threshold: 8 } })); ok(c.k === 'curso' && /no llega a 8/.test(c.hint), 'P1=4 con promoción 8: ya no llega');
+c = condicionPromo(S({ p1: 3 })); ok(c.k === 'rec', 'P1=3: recuperar');
+c = condicionPromo(S({ p1: 3, p1r: 8 })); ok(c.k === 'va' && c.need === 6, 'el recuperatorio reemplaza la nota');
+c = condicionPromo(S({ p1: 8, p2: 7 })); ok(c.k === 'promo' && deriveEstado(S({ p1: 8, p2: 7 })) === 'promocionada', '8 y 7: promocionada');
+c = condicionPromo(S({ p1: 8, p2: 5 })); ok(c.k === 'final', '8 y 5: regular, va a final');
+c = condicionPromo(S({ p1: 8, p2: 5, final: 6 })); ok(c.k === 'aprobada', 'con final 6: aprobada');
+c = condicionPromo(S({ p1: 9 }, { promo: { on: true, mode: 'parciales', threshold: 7 } })); ok(c.k === 'va' && /7 o más en cada parcial/.test(c.hint), 'modo cada parcial: necesitás 7 en cada uno');
+c = condicionPromo(S({ p1: 6 }, { promo: { on: true, mode: 'parciales', threshold: 7 } })); ok(c.k === 'curso', 'modo cada parcial con un 6: ya no promociona');
+c = condicionPromo(S({}, { promo: { on: false } })); ok(c.k === 'curso' && /no tiene promoción/.test(c.hint), 'sin promoción: va a final');
+c = condicionPromo(S({}, { parciales: 0 })); ok(c.k === 'sinpar', 'sin parciales configurados');
+c = condicionPromo(S({}, { coloquio: true })); ok(/coloquio/.test(c.hint), 'con coloquio lo menciona');
+c = condicionPromo({ grades: {} }); ok(c.k === 'va', 'materia vieja sin eval usa el esquema por defecto');
+const r = resumenPromo([S({ p1: 8 }), S({ p1: 4 }, { promo: { on: true, mode: 'promedio', threshold: 8 } }), S({ p1: 8, p2: 8 }), S({ p1: 5, p2: 5, final: 7 })]);
+ok(r.ok === 2 && r.de === 3, `resumen: 2 de 3 (la aprobada por final no cuenta) → ${r.ok} de ${r.de}`);
+console.log(f ? `\n${f} fallaron` : '\nTodo bien'); process.exit(f ? 1 : 0);

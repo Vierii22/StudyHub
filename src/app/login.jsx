@@ -5,6 +5,7 @@ import { Store, useStore, uid, toast, COLORS } from './store.jsx';
 import { Btn, Field, Seg } from './ui.jsx';
 import { usePushNotifications } from './pushNotifications.js';
 import { supabase } from '../supabase.js';
+import { planAModelo, planesOfrecibles } from './planes.js';
 
 /* ============================================================
    LOGIN + ONBOARDING (wizard 4 pasos) + CONFIRM EMAIL
@@ -162,7 +163,7 @@ const Login = ({ onEnter, onRegister }) => {
             )}
 
             {error && (
-              <div style={{ fontSize: 13, color: "var(--org-deep)", background: "#F7E4D3", border: "1px solid rgba(150,54,15,.25)", borderRadius: "var(--r)", padding: "10px 14px" }}>
+              <div style={{ fontSize: 13, color: "var(--org-deep)", background: "var(--org-bg)", border: "1px solid rgba(150,54,15,.25)", borderRadius: "var(--r)", padding: "10px 14px" }}>
                 {error}
               </div>
             )}
@@ -192,12 +193,42 @@ const ROLES = [
 
 const Onboarding = ({ onDone }) => {
   const [step, setStep]         = React.useState(0);
-  const [d, setD]               = React.useState({ name: "", role: "", place: "", career: "", year: "1", work: "", subjects: ["", ""] });
+  const [d, setD]               = React.useState({ name: "", role: "uni", place: "", career: "", year: "1", work: "", subjects: ["", ""] });
   const [photoSrc, setPhoto]    = React.useState(null);
+  /* carreras con plan oficial cargado (public/planes): al elegir una, las materias y correlativas vienen solas */
+  const [planes, setPlanes]     = React.useState([]);
+  const [plan, setPlan]         = React.useState(null);   /* plan elegido, ya descargado */
+  const [cursada, setCursada] = React.useState({});     /* por materia: días de cursada, hora y fecha del primer parcial */
+  const setCur = (key, patch) => setCursada(c => ({ ...c, [key]: { days: [], desde: "", parcial: "", ...(c[key] || {}), ...patch } }));
+  const [elegidas, setElegidas] = React.useState([]);     /* códigos de las materias que cursa este cuatrimestre */
+  React.useEffect(() => { fetch("/planes/index.json").then(r => r.json()).then(j => setPlanes(planesOfrecibles(j))).catch(() => {}); }, []);
+  const elegirPlan = async (pl) => {
+    if (plan && plan._archivo === pl.archivo) { setPlan(null); setElegidas([]); return; }
+    try {
+      const r = await fetch(`/planes/${pl.archivo}`); const j = await r.json();
+      j._archivo = pl.archivo; setPlan(j); setElegidas([]);
+      setD(x => ({ ...x, place: j.sigla, career: j.carrera }));
+    } catch { toast("No pude cargar ese plan"); }
+  };
   const { status: notifStatus, enable: enableNotif } = usePushNotifications();
   const set   = (k, v) => setD(x => ({ ...x, [k]: v }));
-  const steps = ["Perfil", "Ocupación", "Detalles", "Avisos"];
+  const steps = ["Perfil", "Carrera", "Materias", "Cursada"];
 
+  const _n = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  const ofrecidos = planes.filter(pl => {
+    const hay = _n(`${pl.carrera} ${pl.sigla} ${pl.facultad}`), txt = _n(`${d.place} ${d.career}`).split(/\s+/).filter(w => w.length > 2);
+    return txt.some(w => hay.includes(w));
+  });
+  const materiasCursada = plan
+    ? plan.materias.filter(m => elegidas.includes(m.codigo)).map(m => ({ key: m.codigo, name: m.nombre }))
+    : d.subjects.map((n, i) => ({ key: "m" + i, name: n.trim() })).filter(m => m.name);
+  const cursadaDe = (key) => {
+    const c = cursada[key] || {};
+    const out = {};
+    out.schedule = (c.days || []).map(day => ({ day, from: c.desde || "", to: "" }));
+    out.lists = c.parcial ? { fechas: [{ id: uid(), t: "Primer parcial", date: c.parcial, important: true }] } : undefined;
+    return out;
+  };
   const finish = () => {
     Store.set(s => {
       s.profile.name    = d.name || "Estudiante";
@@ -208,11 +239,24 @@ const Onboarding = ({ onDone }) => {
       s.profile.year    = d.year;
       if (photoSrc) s.profile.photo = photoSrc;
       const subs = d.subjects.filter(x => x.trim());
-      if (subs.length) {
-        s.subjects = subs.map((n, i) => ({
-          id: uid(), name: n, color: COLORS[i % COLORS.length],
+      if (plan) {
+        /* carrera con plan oficial: el mapa de correlativas queda armado y las materias elegidas pasan a "cursando" */
+        const cod = new Set(elegidas);
+        const mapa = planAModelo(plan, {}).map(m => cod.has(m.id) ? { ...m, base: "cursando" } : m);
+        s.plan.subjects = mapa;
+        s.plan.carrera = { archivo: plan._archivo, sigla: plan.sigla, carrera: plan.carrera, plan: plan.plan, estado: plan.estado };
+        s.subjects = plan.materias.filter(m => cod.has(m.codigo)).map((m, i) => ({
+          id: uid(), name: m.nombre, color: COLORS[i % COLORS.length], year: String(m.anio),
           prof: "", profs: [], next: "", link: "", pct: 0,
           board: null, boardMode: false, showDots: true, files: [], photo: null,
+          ...cursadaDe(m.codigo),
+        }));
+      } else if (subs.length) {
+        s.subjects = d.subjects.map((n, i) => ({ n: n.trim(), i })).filter(x => x.n).map((x, k) => ({
+          id: uid(), name: x.n, color: COLORS[k % COLORS.length],
+          prof: "", profs: [], next: "", link: "", pct: 0,
+          board: null, boardMode: false, showDots: true, files: [], photo: null,
+          ...cursadaDe("m" + x.i),
         }));
       }
     });
@@ -245,7 +289,7 @@ const Onboarding = ({ onDone }) => {
                   </div>
                   <div className="mono" style={{ fontSize: 9.5, marginTop: 7, color: i === step ? "var(--org)" : "var(--tx-3)" }}>{s}</div>
                 </div>
-                {i < 3 && <div style={{ flex: 1, height: 1.5, background: i < step ? "var(--org)" : "var(--line-2)", margin: "0 8px", marginBottom: 18 }}></div>}
+                {i < steps.length - 1 && <div style={{ flex: 1, height: 1.5, background: i < step ? "var(--org)" : "var(--line-2)", margin: "0 8px", marginBottom: 18 }}></div>}
               </React.Fragment>
             ))}
           </div>
@@ -265,44 +309,57 @@ const Onboarding = ({ onDone }) => {
             </div>
           )}
 
-          {/* paso 1: rol */}
-          {step === 1 && (
-            <div className="fade-in">
-              <div className="h2" style={{ marginBottom: 6 }}>¿A qué te dedicás?</div>
-              <div className="small" style={{ marginBottom: 22 }}>Elegí una opción.</div>
-              <div style={{ display: "grid", gap: 12 }}>
-                {ROLES.map(r => (
-                  <div key={r.id} className={`pickcard${d.role === r.id ? " sel" : ""}`} style={{ padding: 18 }} onClick={() => set("role", r.id)}>
-                    <div className="row" style={{ gap: 14 }}>
-                      <div style={{ fontSize: 26 }}>{r.emoji}</div>
-                      <div><div style={{ fontWeight: 600, fontSize: 15.5 }}>{r.label}</div><div className="small" style={{ marginTop: 2 }}>{r.sub}</div></div>
-                      {d.role === r.id && <div style={{ marginLeft: "auto", color: "var(--org)" }}><Icon name="check" size={20} /></div>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
           {/* paso 2: detalles */}
-          {step === 2 && (
+          {(step === 1 || step === 2) && (
             <div className="fade-in">
-              <div className="h2" style={{ marginBottom: 6 }}>Tus detalles</div>
+              <div className="h2" style={{ marginBottom: 6 }}>{step === 1 ? "Tu carrera" : "Tus materias"}</div>
               <div className="small" style={{ marginBottom: 22 }}>Podés completar lo que quieras ahora.</div>
               {d.role === "work" ? (
                 <Field label="¿En qué trabajás?"><textarea className="input" rows={4} value={d.work} onChange={e => set("work", e.target.value)} placeholder="Describí tu trabajo…" /></Field>
               ) : (
                 <div style={{ display: "grid", gap: 16 }}>
-                  <Field label="Facultad / universidad">
-                    <input className="input" value={d.place} onChange={e => set("place", e.target.value)} placeholder="Ej: UTN FRBA" autoFocus />
-                  </Field>
-                  <Field label="Carrera">
+                  {step === 2 && plan && (
+                    <Field label={`¿Qué materias cursás ahora? (${elegidas.length})`} hint={`año ${d.year}`}>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                        {plan.materias.filter(m => String(m.anio) === String(d.year) || elegidas.includes(m.codigo)).map(m => {
+                          const on = elegidas.includes(m.codigo);
+                          return (
+                            <button key={m.codigo} type="button" className="chip" aria-pressed={on}
+                              style={{ cursor: "pointer", ...(on ? { background: "var(--ink)", color: "var(--on-ink)", borderColor: "var(--ink)" } : {}) }}
+                              onClick={() => setElegidas(e => on ? e.filter(c => c !== m.codigo) : [...e, m.codigo])}>{m.nombre}</button>
+                          );
+                        })}
+                      </div>
+                    </Field>
+                  )}
+                  {step === 1 && <Field label="Facultad / universidad">
+                    <input className="input" value={d.place} onChange={e => set("place", e.target.value)} placeholder="Ej: UCSE, UTN FRBA…" />
+                  </Field>}
+                  {step === 1 && <Field label="Carrera">
                     <input className="input" value={d.career} onChange={e => set("career", e.target.value)} placeholder="Ej: Ing. en Sistemas" />
-                  </Field>
-                  <Field label="Año">
+                  </Field>}
+                  {step === 1 && <Field label="Año">
                     <Seg opts={[1, 2, 3, 4, 5].map(y => ({ id: String(y), label: y < 5 ? `${y}°` : "5°+" }))} value={String(d.year)} onChange={v => set("year", v)} />
-                  </Field>
-                  <Field label="Materias" hint="podés agregar más después">
+                  </Field>}
+                  {step === 1 && (ofrecidos.length > 0 || plan) && (
+                    <Field label="Encontramos tu carrera 🎉" hint="¿es esta? te cargamos las materias y las correlativas">
+                      <div style={{ display: "grid", gap: 8 }}>
+                        {(plan && !ofrecidos.some(p => p.archivo === plan._archivo) ? [planes.find(p => p.archivo === plan._archivo)].filter(Boolean) : []).concat(ofrecidos).map(pl => {
+                          const on = plan && plan._archivo === pl.archivo;
+                          return (
+                            <button key={pl.archivo} type="button" className={`pickcard${on ? " sel" : ""}`} style={{ padding: "12px 14px", textAlign: "left", font: "inherit", color: "inherit" }} onClick={() => elegirPlan(pl)}>
+                              <div className="row" style={{ gap: 10 }}>
+                                <div style={{ flex: 1 }}><div style={{ fontWeight: 700 }}>{pl.carrera}</div><div className="small">{pl.sigla} · {pl.facultad} · plan {pl.plan}</div></div>
+                                {on && <span style={{ color: "var(--org)" }}><Icon name="check" size={18} /></span>}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </Field>
+                  )}
+
+                  {step === 2 && !plan && <Field label="Materias" hint="podés agregar más después">
                     <div style={{ display: "grid", gap: 8 }}>
                       {d.subjects.map((s, i) => (
                         <div className="ob-subj-row" key={i}>
@@ -313,33 +370,45 @@ const Onboarding = ({ onDone }) => {
                       ))}
                       <button className="addbtn" onClick={() => set("subjects", [...d.subjects, ""])}><Icon name="plus" size={15} /> Agregar materia</button>
                     </div>
-                  </Field>
+                  </Field>}
                 </div>
               )}
             </div>
           )}
 
-          {/* paso 3: activar notificaciones push */}
+          {/* paso 3: días de cursada y primer parcial de cada materia */}
           {step === 3 && (
             <div className="fade-in">
-              <div className="h2" style={{ marginBottom: 6 }}>Activá los avisos 🔔</div>
-              <div className="small" style={{ marginBottom: 22 }}>Un aviso con lo que tenés para mañana, aunque no tengas la app abierta. Opcional.</div>
-              <div className="card card-2" style={{ textAlign: "center", padding: 28 }}>
-                <div style={{ width: 52, height: 52, borderRadius: 14, background: "var(--field)", color: "var(--org)", display: "grid", placeItems: "center", margin: "0 auto 16px" }}>
-                  <Icon name="bell" size={24} />
+              <div className="h2" style={{ marginBottom: 6 }}>Tu cursada</div>
+              <div className="small" style={{ marginBottom: 18 }}>Así tu calendario ya arranca armado. Todo es opcional: lo podés cambiar después.</div>
+              {materiasCursada.length === 0 ? (
+                <div className="small" style={{ color: "var(--tx-3)" }}>No cargaste materias. Podés volver atrás o seguir y agregarlas después.</div>
+              ) : (
+                <div style={{ display: "grid", gap: 14, maxHeight: "46vh", overflowY: "auto", paddingRight: 2 }}>
+                  {materiasCursada.map(m => {
+                    const c = cursada[m.key] || { days: [], desde: "", parcial: "" };
+                    return (
+                      <div key={m.key} className="card card-2" style={{ padding: 14 }}>
+                        <div style={{ fontWeight: 700, marginBottom: 10 }}>{m.name}</div>
+                        <div className="small" style={{ marginBottom: 6, color: "var(--tx-3)" }}>¿Qué días cursás?</div>
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+                          {[["lun", "Lun"], ["mar", "Mar"], ["mie", "Mié"], ["jue", "Jue"], ["vie", "Vie"], ["sab", "Sáb"]].map(([k, l]) => {
+                            const on = c.days.includes(k);
+                            return <button key={k} type="button" className="chip" aria-pressed={on} style={{ cursor: "pointer", ...(on ? { background: "var(--ink)", color: "var(--on-ink)", borderColor: "var(--ink)" } : {}) }}
+                              onClick={() => setCur(m.key, { days: on ? c.days.filter(x => x !== k) : [...c.days, k] })}>{l}</button>;
+                          })}
+                        </div>
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                          <label className="small" style={{ display: "grid", gap: 4 }}>Empieza a las
+                            <input className="input" type="time" value={c.desde} onChange={e => setCur(m.key, { desde: e.target.value })} /></label>
+                          <label className="small" style={{ display: "grid", gap: 4 }}>Primer parcial
+                            <input className="input" type="date" value={c.parcial} onChange={e => setCur(m.key, { parcial: e.target.value })} /></label>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-                {notifStatus === "subscribed" ? (
-                  <div style={{ fontWeight: 700, fontSize: 15, color: "#2f5e10", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-                    <Icon name="check" size={18} /> Notificaciones activadas
-                  </div>
-                ) : notifStatus === "denied" ? (
-                  <div className="small">Las bloqueaste antes — activalas desde los permisos del navegador para este sitio.</div>
-                ) : notifStatus === "unsupported" ? (
-                  <div className="small">Tu navegador no soporta notificaciones push — no hay drama, seguimos.</div>
-                ) : (
-                  <Btn variant="primary" icon="bell" onClick={enableNotif}>Activar notificaciones</Btn>
-                )}
-              </div>
+              )}
             </div>
           )}
 

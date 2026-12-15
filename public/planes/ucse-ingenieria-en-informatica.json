@@ -1,0 +1,833 @@
+{
+  "universidad": "Universidad Católica de Santiago del Estero",
+  "sigla": "UCSE",
+  "facultad": "Sede Rafaela",
+  "carrera": "Ingeniería en Informática",
+  "plan": "2022",
+  "fuente": "https://www.ucse.edu.ar/",
+  "fuente_archivo": "Ingenieria-en-informatica-202.pdf (folleto UCSE, pasado por Lautaro el 15/11/2026)",
+  "estado": "verificado",
+  "fecha": "2026-11-15",
+  "cuatrimestres_por_anio": 2,
+  "notas": "Transcripto del cuadro \"Plan de correlativas\" del folleto de la UCSE (capturas pasadas por Lautaro) y contrastado materia por materia el 15/11/2026. cursar = correlativas débiles (regulares). cursar_aprobadas = fuertes (aprobadas). Para rendir el final (según Lautaro): las débiles alcanza con tenerlas regulares (rendir_regulares) y las fuertes tienen que estar aprobadas (rendir). Electivas: correlativas \"según contenidos\". El nombre exacto de la facultad no figura en el cuadro: se usa \"Sede Rafaela\".",
+  "materias": [
+    {
+      "codigo": "FIL",
+      "nombre": "Filosofía",
+      "anio": 1,
+      "periodo": "anual",
+      "cursar": [],
+      "cursar_aprobadas": [],
+      "rendir": [],
+      "rendir_regulares": []
+    },
+    {
+      "codigo": "AYP",
+      "nombre": "Algoritmos y Programación",
+      "anio": 1,
+      "periodo": "anual",
+      "cursar": [],
+      "cursar_aprobadas": [],
+      "rendir": [],
+      "rendir_regulares": []
+    },
+    {
+      "codigo": "ALG",
+      "nombre": "Álgebra",
+      "anio": 1,
+      "periodo": "1C",
+      "cursar": [],
+      "cursar_aprobadas": [],
+      "rendir": [],
+      "rendir_regulares": []
+    },
+    {
+      "codigo": "CAL1",
+      "nombre": "Cálculo I",
+      "anio": 1,
+      "periodo": "1C",
+      "cursar": [],
+      "cursar_aprobadas": [],
+      "rendir": [],
+      "rendir_regulares": []
+    },
+    {
+      "codigo": "ARQ",
+      "nombre": "Arquitectura de Computadoras",
+      "anio": 1,
+      "periodo": "1C",
+      "cursar": [],
+      "cursar_aprobadas": [],
+      "rendir": [],
+      "rendir_regulares": []
+    },
+    {
+      "codigo": "COE",
+      "nombre": "Comunicación Oral y Escrita",
+      "anio": 1,
+      "periodo": "1C",
+      "cursar": [],
+      "cursar_aprobadas": [],
+      "rendir": [],
+      "rendir_regulares": []
+    },
+    {
+      "codigo": "CAL2",
+      "nombre": "Cálculo II",
+      "anio": 1,
+      "periodo": "2C",
+      "cursar": [
+        "CAL1"
+      ],
+      "cursar_aprobadas": [],
+      "rendir": [],
+      "rendir_regulares": [
+        "CAL1"
+      ]
+    },
+    {
+      "codigo": "ALGL",
+      "nombre": "Álgebra Lineal",
+      "anio": 1,
+      "periodo": "2C",
+      "cursar": [
+        "ALG"
+      ],
+      "cursar_aprobadas": [],
+      "rendir": [],
+      "rendir_regulares": [
+        "ALG"
+      ]
+    },
+    {
+      "codigo": "ORG",
+      "nombre": "Organización Empresarial",
+      "anio": 1,
+      "periodo": "2C",
+      "cursar": [],
+      "cursar_aprobadas": [],
+      "rendir": [],
+      "rendir_regulares": []
+    },
+    {
+      "codigo": "TEO",
+      "nombre": "Teología",
+      "anio": 2,
+      "periodo": "anual",
+      "cursar": [],
+      "cursar_aprobadas": [],
+      "rendir": [],
+      "rendir_regulares": []
+    },
+    {
+      "codigo": "PRO1",
+      "nombre": "Programación I",
+      "anio": 2,
+      "periodo": "anual",
+      "cursar": [
+        "AYP",
+        "ARQ"
+      ],
+      "cursar_aprobadas": [],
+      "rendir": [],
+      "rendir_regulares": [
+        "AYP",
+        "ARQ"
+      ]
+    },
+    {
+      "codigo": "ING",
+      "nombre": "Inglés",
+      "anio": 2,
+      "periodo": "anual",
+      "cursar": [
+        "COE"
+      ],
+      "cursar_aprobadas": [],
+      "rendir": [],
+      "rendir_regulares": [
+        "COE"
+      ]
+    },
+    {
+      "codigo": "ED",
+      "nombre": "Estructura de Datos",
+      "anio": 2,
+      "periodo": "1C",
+      "cursar": [
+        "AYP"
+      ],
+      "cursar_aprobadas": [],
+      "rendir": [],
+      "rendir_regulares": [
+        "AYP"
+      ]
+    },
+    {
+      "codigo": "FIS1",
+      "nombre": "Física I",
+      "anio": 2,
+      "periodo": "1C",
+      "cursar": [
+        "CAL2"
+      ],
+      "cursar_aprobadas": [
+        "CAL1"
+      ],
+      "rendir": [
+        "CAL1"
+      ],
+      "rendir_regulares": [
+        "CAL2"
+      ]
+    },
+    {
+      "codigo": "MD",
+      "nombre": "Matemática Discreta",
+      "anio": 2,
+      "periodo": "1C",
+      "cursar": [
+        "ALGL",
+        "CAL2"
+      ],
+      "cursar_aprobadas": [
+        "CAL1",
+        "ALG"
+      ],
+      "rendir": [
+        "CAL1",
+        "ALG"
+      ],
+      "rendir_regulares": [
+        "ALGL",
+        "CAL2"
+      ]
+    },
+    {
+      "codigo": "SI1",
+      "nombre": "Sistemas de Información I",
+      "anio": 2,
+      "periodo": "1C",
+      "cursar": [
+        "ORG"
+      ],
+      "cursar_aprobadas": [],
+      "rendir": [],
+      "rendir_regulares": [
+        "ORG"
+      ]
+    },
+    {
+      "codigo": "SO1",
+      "nombre": "Sistemas Operativos I",
+      "anio": 2,
+      "periodo": "2C",
+      "cursar": [
+        "ED"
+      ],
+      "cursar_aprobadas": [
+        "ARQ"
+      ],
+      "rendir": [
+        "ARQ"
+      ],
+      "rendir_regulares": [
+        "ED"
+      ]
+    },
+    {
+      "codigo": "FIS2",
+      "nombre": "Física II",
+      "anio": 2,
+      "periodo": "2C",
+      "cursar": [
+        "FIS1"
+      ],
+      "cursar_aprobadas": [
+        "CAL2"
+      ],
+      "rendir": [
+        "CAL2"
+      ],
+      "rendir_regulares": [
+        "FIS1"
+      ]
+    },
+    {
+      "codigo": "BD1",
+      "nombre": "Base de Datos I",
+      "anio": 2,
+      "periodo": "2C",
+      "cursar": [
+        "SI1",
+        "ED"
+      ],
+      "cursar_aprobadas": [
+        "AYP"
+      ],
+      "rendir": [
+        "AYP"
+      ],
+      "rendir_regulares": [
+        "SI1",
+        "ED"
+      ]
+    },
+    {
+      "codigo": "PRO2",
+      "nombre": "Programación II",
+      "anio": 3,
+      "periodo": "anual",
+      "cursar": [
+        "PRO1",
+        "BD1"
+      ],
+      "cursar_aprobadas": [
+        "ED"
+      ],
+      "rendir": [
+        "ED"
+      ],
+      "rendir_regulares": [
+        "PRO1",
+        "BD1"
+      ]
+    },
+    {
+      "codigo": "PYE",
+      "nombre": "Probabilidad y Estadística",
+      "anio": 3,
+      "periodo": "1C",
+      "cursar": [
+        "MD"
+      ],
+      "cursar_aprobadas": [
+        "CAL2",
+        "ALGL"
+      ],
+      "rendir": [
+        "CAL2",
+        "ALGL"
+      ],
+      "rendir_regulares": [
+        "MD"
+      ]
+    },
+    {
+      "codigo": "IYC",
+      "nombre": "Información y Comunicación",
+      "anio": 3,
+      "periodo": "1C",
+      "cursar": [
+        "SO1",
+        "FIS2"
+      ],
+      "cursar_aprobadas": [
+        "FIS1"
+      ],
+      "rendir": [
+        "FIS1"
+      ],
+      "rendir_regulares": [
+        "SO1",
+        "FIS2"
+      ]
+    },
+    {
+      "codigo": "LGA",
+      "nombre": "Legislación y Gestión Ambiental",
+      "anio": 3,
+      "periodo": "1C",
+      "cursar": [],
+      "cursar_aprobadas": [
+        "ORG",
+        "COE"
+      ],
+      "rendir": [
+        "ORG",
+        "COE"
+      ],
+      "rendir_regulares": []
+    },
+    {
+      "codigo": "SO2",
+      "nombre": "Sistemas Operativos II",
+      "anio": 3,
+      "periodo": "1C",
+      "cursar": [
+        "SO1"
+      ],
+      "cursar_aprobadas": [
+        "ED"
+      ],
+      "rendir": [
+        "ED"
+      ],
+      "rendir_regulares": [
+        "SO1"
+      ]
+    },
+    {
+      "codigo": "BD2",
+      "nombre": "Base de Datos II",
+      "anio": 3,
+      "periodo": "1C",
+      "cursar": [
+        "BD1"
+      ],
+      "cursar_aprobadas": [
+        "SI1"
+      ],
+      "rendir": [
+        "SI1"
+      ],
+      "rendir_regulares": [
+        "BD1"
+      ]
+    },
+    {
+      "codigo": "AN",
+      "nombre": "Análisis Numérico",
+      "anio": 3,
+      "periodo": "2C",
+      "cursar": [
+        "PYE"
+      ],
+      "cursar_aprobadas": [
+        "MD"
+      ],
+      "rendir": [
+        "MD"
+      ],
+      "rendir_regulares": [
+        "PYE"
+      ]
+    },
+    {
+      "codigo": "RED",
+      "nombre": "Redes de Computadoras",
+      "anio": 3,
+      "periodo": "2C",
+      "cursar": [
+        "IYC"
+      ],
+      "cursar_aprobadas": [
+        "FIS2"
+      ],
+      "rendir": [
+        "FIS2"
+      ],
+      "rendir_regulares": [
+        "IYC"
+      ]
+    },
+    {
+      "codigo": "IS1",
+      "nombre": "Ingeniería de Software I",
+      "anio": 3,
+      "periodo": "2C",
+      "cursar": [
+        "BD2",
+        "IYC"
+      ],
+      "cursar_aprobadas": [
+        "BD1",
+        "SO1",
+        "PRO1"
+      ],
+      "rendir": [
+        "BD1",
+        "SO1",
+        "PRO1"
+      ],
+      "rendir_regulares": [
+        "BD2",
+        "IYC"
+      ]
+    },
+    {
+      "codigo": "SC",
+      "nombre": "Servicio Comunitario",
+      "anio": 3,
+      "periodo": "2C",
+      "cursar": [
+        "TEO"
+      ],
+      "cursar_aprobadas": [
+        "FIL"
+      ],
+      "rendir": [
+        "FIL"
+      ],
+      "rendir_regulares": [
+        "TEO"
+      ]
+    },
+    {
+      "codigo": "EL1",
+      "nombre": "Electiva I",
+      "anio": 3,
+      "periodo": "2C",
+      "cursar": [],
+      "cursar_aprobadas": [],
+      "rendir": [],
+      "optativa": true,
+      "nota": "Correlativas según contenidos",
+      "rendir_regulares": []
+    },
+    {
+      "codigo": "IA",
+      "nombre": "Inteligencia Artificial",
+      "anio": 4,
+      "periodo": "anual",
+      "cursar": [
+        "PRO2",
+        "PYE"
+      ],
+      "cursar_aprobadas": [
+        "SI1"
+      ],
+      "rendir": [
+        "SI1"
+      ],
+      "rendir_regulares": [
+        "PRO2",
+        "PYE"
+      ]
+    },
+    {
+      "codigo": "SI2",
+      "nombre": "Sistemas de Información II",
+      "anio": 4,
+      "periodo": "anual",
+      "cursar": [
+        "RED",
+        "PRO2",
+        "BD3"
+      ],
+      "cursar_aprobadas": [
+        "SI1",
+        "BD1",
+        "SO1"
+      ],
+      "rendir": [
+        "SI1",
+        "BD1",
+        "SO1"
+      ],
+      "rendir_regulares": [
+        "RED",
+        "PRO2",
+        "BD3"
+      ]
+    },
+    {
+      "codigo": "ETI",
+      "nombre": "Ética y Profesión",
+      "anio": 4,
+      "periodo": "1C",
+      "cursar": [
+        "SC"
+      ],
+      "cursar_aprobadas": [
+        "TEO"
+      ],
+      "rendir": [
+        "TEO"
+      ],
+      "rendir_regulares": [
+        "SC"
+      ]
+    },
+    {
+      "codigo": "BD3",
+      "nombre": "Base de Datos III",
+      "anio": 4,
+      "periodo": "1C",
+      "cursar": [
+        "BD2"
+      ],
+      "cursar_aprobadas": [
+        "BD1"
+      ],
+      "rendir": [
+        "BD1"
+      ],
+      "rendir_regulares": [
+        "BD2"
+      ]
+    },
+    {
+      "codigo": "IS2",
+      "nombre": "Ingeniería de Software II",
+      "anio": 4,
+      "periodo": "1C",
+      "cursar": [
+        "IS1",
+        "RED",
+        "PRO2"
+      ],
+      "cursar_aprobadas": [
+        "SO2"
+      ],
+      "rendir": [
+        "SO2"
+      ],
+      "rendir_regulares": [
+        "IS1",
+        "RED",
+        "PRO2"
+      ]
+    },
+    {
+      "codigo": "LFA",
+      "nombre": "Lenguajes Formales y Autómatas",
+      "anio": 4,
+      "periodo": "1C",
+      "cursar": [
+        "PRO2"
+      ],
+      "cursar_aprobadas": [
+        "MD"
+      ],
+      "rendir": [
+        "MD"
+      ],
+      "rendir_regulares": [
+        "PRO2"
+      ]
+    },
+    {
+      "codigo": "MYS",
+      "nombre": "Modelos y Simulación",
+      "anio": 4,
+      "periodo": "2C",
+      "cursar": [
+        "PRO2"
+      ],
+      "cursar_aprobadas": [
+        "PYE",
+        "AN"
+      ],
+      "rendir": [
+        "PYE",
+        "AN"
+      ],
+      "rendir_regulares": [
+        "PRO2"
+      ]
+    },
+    {
+      "codigo": "SEG",
+      "nombre": "Seguridad Informática",
+      "anio": 4,
+      "periodo": "2C",
+      "cursar": [
+        "BD3",
+        "IS2"
+      ],
+      "cursar_aprobadas": [
+        "BD2",
+        "LGA",
+        "IS1",
+        "IYC"
+      ],
+      "rendir": [
+        "BD2",
+        "LGA",
+        "IS1",
+        "IYC"
+      ],
+      "rendir_regulares": [
+        "BD3",
+        "IS2"
+      ]
+    },
+    {
+      "codigo": "IIT",
+      "nombre": "Innovación e Investigación Tecnológica",
+      "anio": 4,
+      "periodo": "2C",
+      "cursar": [
+        "IS2"
+      ],
+      "cursar_aprobadas": [
+        "IS1",
+        "COE"
+      ],
+      "rendir": [
+        "IS1",
+        "COE"
+      ],
+      "rendir_regulares": [
+        "IS2"
+      ]
+    },
+    {
+      "codigo": "EL2",
+      "nombre": "Electiva II",
+      "anio": 4,
+      "periodo": "2C",
+      "cursar": [],
+      "cursar_aprobadas": [],
+      "rendir": [],
+      "optativa": true,
+      "nota": "Correlativas según contenidos",
+      "rendir_regulares": []
+    },
+    {
+      "codigo": "TF",
+      "nombre": "Trabajo Final",
+      "anio": 5,
+      "periodo": "anual",
+      "cursar": [
+        "IIT",
+        "IS2",
+        "SI2",
+        "SEG",
+        "LFA",
+        "IA"
+      ],
+      "cursar_aprobadas": [
+        "RED",
+        "IS1",
+        "BD3",
+        "SO2",
+        "ING",
+        "PRO2"
+      ],
+      "rendir": [
+        "RED",
+        "IS1",
+        "BD3",
+        "SO2",
+        "ING",
+        "PRO2"
+      ],
+      "rendir_regulares": [
+        "IIT",
+        "IS2",
+        "SI2",
+        "SEG",
+        "LFA",
+        "IA"
+      ]
+    },
+    {
+      "codigo": "ECO",
+      "nombre": "Economía para Ingenieros",
+      "anio": 5,
+      "periodo": "1C",
+      "cursar": [
+        "IIT"
+      ],
+      "cursar_aprobadas": [
+        "ETI",
+        "ORG"
+      ],
+      "rendir": [
+        "ETI",
+        "ORG"
+      ],
+      "rendir_regulares": [
+        "IIT"
+      ]
+    },
+    {
+      "codigo": "FEP",
+      "nombre": "Formulación y Evaluación de Proyectos TIC",
+      "anio": 5,
+      "periodo": "1C",
+      "cursar": [
+        "SI2",
+        "MYS",
+        "IS2"
+      ],
+      "cursar_aprobadas": [
+        "RED",
+        "BD3"
+      ],
+      "rendir": [
+        "RED",
+        "BD3"
+      ],
+      "rendir_regulares": [
+        "SI2",
+        "MYS",
+        "IS2"
+      ]
+    },
+    {
+      "codigo": "EL3",
+      "nombre": "Electiva III",
+      "anio": 5,
+      "periodo": "1C",
+      "cursar": [],
+      "cursar_aprobadas": [],
+      "rendir": [],
+      "optativa": true,
+      "nota": "Correlativas según contenidos",
+      "rendir_regulares": []
+    },
+    {
+      "codigo": "EMP",
+      "nombre": "Emprendedorismo",
+      "anio": 5,
+      "periodo": "2C",
+      "cursar": [
+        "ECO"
+      ],
+      "cursar_aprobadas": [
+        "SC",
+        "MYS",
+        "IIT"
+      ],
+      "rendir": [
+        "SC",
+        "MYS",
+        "IIT"
+      ],
+      "rendir_regulares": [
+        "ECO"
+      ]
+    },
+    {
+      "codigo": "AUD",
+      "nombre": "Auditoría y Peritaje",
+      "anio": 5,
+      "periodo": "2C",
+      "cursar": [
+        "FEP",
+        "SEG"
+      ],
+      "cursar_aprobadas": [
+        "SI2"
+      ],
+      "rendir": [
+        "SI2"
+      ],
+      "rendir_regulares": [
+        "FEP",
+        "SEG"
+      ]
+    },
+    {
+      "codigo": "DIR",
+      "nombre": "Dirección de Proyectos TIC",
+      "anio": 5,
+      "periodo": "2C",
+      "cursar": [
+        "FEP"
+      ],
+      "cursar_aprobadas": [
+        "IS2"
+      ],
+      "rendir": [
+        "IS2"
+      ],
+      "rendir_regulares": [
+        "FEP"
+      ]
+    }
+  ]
+}

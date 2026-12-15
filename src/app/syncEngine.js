@@ -60,8 +60,9 @@ function formatDateToDue(dateStr) {
 
 /* hora planeada de una tarea (franja = número de hora) → "HH:00" del evento.
    undefined = no tocar la hora que tenga el evento. */
+const hhmm = (h) => { const m = Math.round(h * 60); return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
 const horaDeTarea = (task) => typeof task.franja === "number"
-  ? `${String(task.franja).padStart(2, "0")}:00`
+  ? hhmm(task.franja)
   : (task.franja === null ? "" : undefined);
 
 /* ── syncTaskToCalendar ──────────────────────────────────── */

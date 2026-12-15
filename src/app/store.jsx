@@ -13,68 +13,12 @@ const COLORS = ["#D9551F","#C68A2E","#7E8A4F","#5F7470","#9C4A2E","#A98A5C"];
 const OLD_COLORS = ["#8b6dff","#3ecf9a","#e8639b","#4ec5e8","#e8b04e","#f0764e","#6d8bff","#c264e8"];
 const hashColor = (str) => COLORS[[...String(str || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 const warmColor = (color, seed) => (!color || OLD_COLORS.includes(color)) ? hashColor(seed) : color;
+/* Color de acento que elige el alumno (Ajustes). El primero es el de fábrica. */
+const ACCENTS = [["coral", "Coral", "#E8674A"], ["rosa", "Rosa", "#E2558C"], ["rojo", "Rojo", "#D9423B"], ["violeta", "Violeta", "#8E5BE0"], ["azul", "Azul", "#4767E8"], ["celeste", "Celeste", "#2A9BD8"], ["verde", "Verde", "#2E9E6A"], ["amarillo", "Amarillo", "#E0A21A"]];
 const PRIO   = { alta: "#B8461A", media: "#C68A2E", baja: "#7E8A4F" };
 
-/* ── esquema de evaluación / notas del cuatrimestre ──────── */
-/* aprobaModo: "ambos" = cada parcial ≥ 4 por separado · "promedio" = el promedio de los parciales ≥ 4 (se puede compensar) */
-const DEFAULT_EVAL = { parciales: 2, coloquio: false, final: true, aprobaModo: "ambos", promo: { on: true, mode: "promedio", threshold: 7 }, promedioOn: true };
-const PASSING = 4; /* nota mínima para aprobar (escala 1-10) */
-
-/* nota efectiva de un parcial: si tiene recuperatorio cargado (clave "pNr"), ese reemplaza al original */
-function parcialGrade(g, i) {
-  const r = g["p" + i + "r"], p = g["p" + i];
-  const v = (r != null && r !== "") ? r : p;
-  return (v != null && v !== "") ? Number(v) : null;
-}
-
-/* nota promedio de lo cargado (parciales con recuperatorio + coloquio + final configurados) */
-function subjectPromedio(s) {
-  const ev = s.eval || DEFAULT_EVAL, g = s.grades || {};
-  const parc = Array.from({ length: ev.parciales || 0 }, (_, i) => parcialGrade(g, i + 1)).filter(v => v != null);
-  const extra = [...(ev.coloquio ? [g.coloquio] : []), ...(ev.final ? [g.final] : [])].filter(v => v != null && v !== "").map(Number);
-  const vals = [...parc, ...extra];
-  if (!vals.length) return null;
-  return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10;
-}
-
-/* estado derivado de la materia: cursando | regular | recuperar | aprobada | promocionada */
-function deriveEstado(s) {
-  if (s.promoManual) return "promocionada";
-  const ev = s.eval || DEFAULT_EVAL, g = s.grades || {};
-  const promo = ev.promo || {};
-  const n = ev.parciales || 0;
-  const aprobaModo = ev.aprobaModo || "ambos";
-  const parcialVals = Array.from({ length: n }, (_, i) => parcialGrade(g, i + 1)).filter(v => v != null);
-  const allParciales = n > 0 && parcialVals.length === n;
-  const avg = parcialVals.length ? parcialVals.reduce((a, b) => a + b, 0) / parcialVals.length : null;
-  const anyFail = parcialVals.some(v => v < PASSING);
-  /* ¿aprobó la cursada (regularizó)? según modo: los 2 sí o sí, o promediando */
-  const cursadaOK = allParciales && (aprobaModo === "promedio" ? avg >= PASSING : parcialVals.every(v => v >= PASSING));
-
-  /* Promocionar exige no tener ningún parcial desaprobado (vale la nota del
-     recuperatorio si lo rindió). Antes, "promediando", un 10-10-1 daba
-     promedio 7 y cargar ese 1 disparaba el festejo de "¡Promocionada!". */
-  if (promo.on && promo.mode !== "manual" && cursadaOK && !anyFail) {
-    const thr = promo.threshold ?? 7;
-    const meets = promo.mode === "parciales" ? parcialVals.every(v => v >= thr) : avg >= thr;
-    if (meets) return "promocionada";
-  }
-
-  const finalVal = ev.final ? g.final : (ev.coloquio ? g.coloquio : null);
-  if (finalVal != null && finalVal !== "") return Number(finalVal) >= PASSING ? "aprobada" : "recuperar";
-
-  if (allParciales) return cursadaOK ? "regular" : "recuperar";
-  /* si falta rendir algún parcial: en modo "ambos" un desaprobado ya manda a recuperar;
-     en modo "promedio" se espera a tener todos para juzgar por promedio */
-  if (anyFail && aprobaModo === "ambos") return "recuperar";
-  return "cursando";
-}
-
-/* materia "terminada": aprobada o promocionada (se apaga y sale de los selectores) */
-function isSubjectDone(s) {
-  const e = deriveEstado(s);
-  return e === "aprobada" || e === "promocionada";
-}
+/* ── esquema de evaluación / notas: vive en notasLogic.js (puro, se prueba en Node) ── */
+import { DEFAULT_EVAL, PASSING, subjectPromedio, deriveEstado, isSubjectDone, condicionPromo, resumenPromo } from './notasLogic.js';
 
 /* ── Mapa de correlatividades (Fase 10, BETA) ──────────────
    Estado base de cada materia del plan: aprobada | regularizada
@@ -459,9 +403,9 @@ function subjectClassDates(subject, desde, hasta) {
 
 export {
   Store, useStore, uid, toast, ToastHost,
-  COLORS, PRIO,
+  COLORS, PRIO, ACCENTS,
   getAllTasks, todayLocal,
-  DEFAULT_EVAL, PASSING, subjectPromedio, deriveEstado, deriveCourseStatus, isSubjectDone,
+  DEFAULT_EVAL, PASSING, subjectPromedio, deriveEstado, deriveCourseStatus, isSubjectDone, condicionPromo, resumenPromo,
   DIA_A_DOW, subjectClassDates,
   ChatStore, useChatStore,
 };

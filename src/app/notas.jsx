@@ -2,6 +2,7 @@ import React from 'react';
 
 import { Icon } from './icons.jsx';
 import { useStore, toast, DEFAULT_EVAL, PASSING, subjectPromedio, deriveEstado, isSubjectDone } from './store.jsx';
+import { PromoResumen } from './promo.jsx';
 import { Modal, Field, Seg, Toggle, Hubby } from './ui.jsx';
 
 /* ============================================================
@@ -12,8 +13,8 @@ import { Modal, Field, Seg, Toggle, Hubby } from './ui.jsx';
 
 const ESTADO_META = {
   cursando:     { label: "Cursando",            color: "var(--tx-2)",    bg: "var(--off)" },
-  regular:      { label: "Regular · falta final", color: "var(--org-deep)", bg: "#F7E4D3" },
-  recuperar:    { label: "A recuperar",         color: "var(--org-deep)", bg: "#F7E4D3" },
+  regular:      { label: "Regular · falta final", color: "var(--org-deep)", bg: "var(--org-bg)" },
+  recuperar:    { label: "A recuperar",         color: "var(--org-deep)", bg: "var(--org-bg)" },
   aprobada:     { label: "Aprobada",            color: "#2f5e10",        bg: "var(--green-bg)" },
   promocionada: { label: "Promocionada",        color: "#2f5e10",        bg: "var(--green-bg)" },
 };
@@ -192,7 +193,7 @@ const Celebration = ({ info, onClose }) => {
         }} />
       ))}
       <div className="cele-card" onClick={e => e.stopPropagation()}>
-        <img src={`/assets/hubby/hubby-${isPromo ? "festejo" : "contento"}.png`} alt="Hubby" className="cele-hubby" />
+        <Hubby pose={isPromo ? "festejo" : "contento"} size={76} className="cele-hubby" />
         {isPromo ? (
           <div className="cele-stamp">PROMOCIONADA<span>promedio {info.promedio}</span></div>
         ) : (
@@ -214,8 +215,68 @@ const Celebration = ({ info, onClose }) => {
   );
 };
 
+/* ---------- avance por materia (temas estudiados / resumidos) ---------- */
+const AvanceMaterias = ({ subjects, onOpenSubject }) => {
+  const [open, setOpen] = React.useState({});
+  const rows = subjects.map(s => {
+    const ts = s.lists?.temas || [];
+    const est = ts.filter(t => t.estudiado).length, res = ts.filter(t => t.resumido).length;
+    return { s, ts, est, res, pct: ts.length ? Math.round(est / ts.length * 100) : 0 };
+  }).filter(r => r.ts.length > 0);
+  if (!rows.length) return null;
+  return (
+    <div style={{ marginTop: 28 }}>
+      <div className="row between" style={{ alignItems: "baseline", marginBottom: 6 }}>
+        <div className="h2">Avance por materia</div>
+        <span className="small" style={{ color: "var(--tx-3)" }}>tocá para ver detalle</span>
+      </div>
+      <div className="row" style={{ gap: 14, marginBottom: 12, fontSize: 12, fontWeight: 700, color: "var(--tx-2)" }}>
+        <span className="row" style={{ gap: 6 }}><span style={{ width: 14, height: 6, borderRadius: 3, background: "color-mix(in oklch, var(--acc) 35%, #fff)" }} />Resumido</span>
+        <span className="row" style={{ gap: 6 }}><span style={{ width: 14, height: 6, borderRadius: 3, background: "var(--acc)" }} />Estudiado</span>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {rows.map(({ s, ts, est, res, pct }) => {
+          const on = !!open[s.id];
+          return (
+            <div key={s.id} className="card" style={{ padding: 0, overflow: "hidden" }}>
+              <div role="button" tabIndex={0} aria-expanded={on} style={{ padding: "14px 16px", cursor: "pointer" }}
+                onClick={() => setOpen(o => ({ ...o, [s.id]: !o[s.id] }))}
+                onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(o => ({ ...o, [s.id]: !o[s.id] })); } }}>
+                <div className="row between" style={{ gap: 10 }}>
+                  <span className="row" style={{ gap: 8, minWidth: 0, fontWeight: 700, fontSize: 15 }}>
+                    <span style={{ width: 9, height: 9, borderRadius: 99, background: s.color, flex: "0 0 auto" }} />
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</span>
+                  </span>
+                  <span style={{ fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{pct}%</span>
+                </div>
+                <div style={{ position: "relative", marginTop: 10, height: 6, borderRadius: 3, background: "var(--line)", overflow: "hidden" }}>
+                  <div style={{ position: "absolute", inset: 0, width: `${Math.round(res / ts.length * 100)}%`, background: "color-mix(in oklch, var(--acc) 35%, #fff)", borderRadius: 3 }} />
+                  <div style={{ position: "absolute", inset: 0, width: `${pct}%`, background: "var(--acc)", borderRadius: 3 }} />
+                </div>
+                <div className="small" style={{ marginTop: 8, color: "var(--tx-2)" }}>{est}/{ts.length} estudiados · {res} resumidos</div>
+              </div>
+              {on && (
+                <div style={{ padding: "0 12px 12px", display: "flex", flexDirection: "column", gap: 2 }}>
+                  {ts.map(t => (
+                    <div key={t.id} className="row" style={{ gap: 10, minHeight: 38, padding: "0 6px" }}>
+                      <span style={{ width: 9, height: 9, borderRadius: 99, flex: "0 0 auto", background: t.estudiado ? "var(--acc)" : t.resumido ? "color-mix(in oklch, var(--acc) 35%, #fff)" : "var(--line-2)" }} />
+                      <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600 }}>{t.t}</span>
+                      <span className="small" style={{ color: "var(--tx-3)", whiteSpace: "nowrap" }}>{t.estudiado ? "Estudiado" : t.resumido ? "Resumido" : "Pendiente"}</span>
+                    </div>
+                  ))}
+                  {onOpenSubject && <button className="btn btn-primary btn-sm" style={{ marginTop: 8, alignSelf: "stretch" }} onClick={() => onOpenSubject(s.id)}>Editar temas en la materia</button>}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 /* ---------- pantalla principal ---------- */
-const Notas = ({ onNav }) => {
+const Notas = ({ onNav, onOpenSubject }) => {
   const [data, set] = useStore();
   const subjects = data.subjects || [];
   const [configFor, setConfigFor] = React.useState(null);
@@ -269,8 +330,13 @@ const Notas = ({ onNav }) => {
             {counts.promo} promocionadas · {counts.aprobadas} aprobadas · {counts.curso} en curso
           </div>
         </div>
-        <button className="btn-soft" onClick={() => onNav && onNav("correlatividades")}><Icon name="space" size={14} /> Plan de correlatividades</button>
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <button className="btn-soft" onClick={() => onNav && onNav("finales")}><Icon name="flag" size={14} /> Finales</button>
+          <button className="btn-soft" onClick={() => onNav && onNav("correlatividades")}><Icon name="space" size={14} /> Plan de correlatividades</button>
+        </div>
       </div>
+
+      {subjects.length > 0 && <PromoResumen subjects={subjects} />}
 
       {subjects.length === 0 ? (
         <div className="empty"><div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}><Hubby pose="idle" size={92} /><div className="h3" style={{ marginTop: 10 }}>Todavía no tenés materias</div><div className="small" style={{ marginTop: 6 }}>Creá tu primera materia desde Facultad.</div></div></div>
@@ -300,6 +366,8 @@ const Notas = ({ onNav }) => {
           </>
         );
       })()}
+
+      {subjects.length > 0 && <AvanceMaterias subjects={subjects} onOpenSubject={onOpenSubject} />}
 
       {configFor && <EvalConfigModal subject={configFor} onClose={() => setConfigFor(null)} onSave={ev => saveEval(configFor, ev)} />}
 

@@ -88,7 +88,7 @@ const SubjectFiles = ({ files = [], onChange, accent = "#D9551F" }) => {
       {files.length > 0 && (
         <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
           {files.map((f, i) => (
-            <div key={f.id} className="file-row row" style={{ gap: 12, padding: "10px 13px", borderRadius: 12, background: "var(--card)", border: "1px solid var(--line)", boxShadow: "0 1.5px 0 #e0d5c3", animationDelay: `${i * 45}ms` }}>
+            <div key={f.id} className="file-row row" style={{ gap: 12, padding: "10px 13px", borderRadius: 12, background: "var(--card)", border: "1px solid var(--line)", boxShadow: "0 1.5px 0 var(--step)", animationDelay: `${i * 45}ms` }}>
               <span style={{ width: 36, height: 36, borderRadius: 10, background: accent + "1e", color: accent, display: "grid", placeItems: "center", flex: "0 0 auto" }}><Icon name={fileIcon(f.type, f.name)} size={17} /></span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 13.5, fontWeight: 600, color: "var(--ink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.name}</div>
@@ -252,32 +252,44 @@ const SubjectModal = ({ subject, preset, onClose }) => {
 };
 
 /* ---------- Card de materia (grid, editorial) ---------- */
+const DIAS_ABR = { lun: "Lun", mar: "Mar", mie: "Mié", mié: "Mié", jue: "Jue", vie: "Vie", sab: "Sáb", sáb: "Sáb", dom: "Dom" };
+const diasDe = (s) => {
+  const ds = [...new Set((s.schedule || []).map(r => DIAS_ABR[String(r?.day || "").toLowerCase()]).filter(Boolean))];
+  return ds.length > 1 ? ds.slice(0, -1).join(", ") + " y " + ds[ds.length - 1] : ds[0] || "";
+};
+
 const SubjectGridCard = ({ s, idx, onOpen, onEdit, onDelete }) => {
   const num = String(idx + 1).padStart(2, "0");
   const estado = deriveEstado(s);
   const terminada = estado === "aprobada" || estado === "promocionada";
   const promedio = terminada ? subjectPromedio(s) : null;
+  const ts = s.lists?.temas || [];
+  const pct = terminada ? 100 : ts.length ? Math.round(ts.filter(t => t.estudiado).length / ts.length * 100) : 0;
+  const dias = diasDe(s);
+  const estadoTxt = terminada ? (estado === "promocionada" ? "Promocionada" : "Aprobada") : "Cursando";
   return (
-    <div className={`subj-ed${terminada ? " subj-ed-done" : ""}`} onClick={onOpen}>
-      <div className="row between" style={{ marginBottom: 11 }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontFamily: "var(--font-mono)", fontSize: 13, fontWeight: 700, color: "var(--org)" }}>{num}</span>
-          <span style={{ width: 8, height: 8, borderRadius: "50%", background: s.color }}></span>
+    <div className={`subj-ed${terminada ? " subj-ed-done" : ""}`} onClick={onOpen} role="button" tabIndex={0}
+      onKeyDown={e => { if (e.key === "Enter") onOpen(); }}>
+      <div className="row between" style={{ marginBottom: 12, gap: 10 }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 700, color: "var(--tx-2)", whiteSpace: "nowrap", minWidth: 0 }}>
+          <span style={{ width: 8, height: 8, borderRadius: "50%", background: s.color, flex: "0 0 auto" }}></span>
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{estadoTxt}{terminada && promedio != null ? ` · ${promedio}` : dias ? ` · ${dias}` : ""}</span>
         </span>
-        {terminada
-          ? <span style={{ fontSize: 11.5, fontWeight: 600, color: "#2f5e10", background: "var(--green-bg)", padding: "4px 11px", borderRadius: 20, display: "flex", alignItems: "center", gap: 5 }}><Icon name="check" size={12} />{promedio != null ? `${estado === "promocionada" ? "Promocionada" : "Aprobada"} · ${promedio}` : (estado === "promocionada" ? "Promocionada" : "Aprobada")}</span>
-          : <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--org-deep)", background: "#F7E4D3", padding: "4px 11px", borderRadius: 20 }}>cursando</span>}
+        <span style={{ width: 36, height: 36, borderRadius: 18, background: "var(--ink)", color: "var(--on-ink, #fff)", display: "grid", placeItems: "center", flex: "0 0 auto" }}><Icon name="arrowR" size={15} /></span>
       </div>
-      <div style={{ fontSize: 23, fontWeight: 700, letterSpacing: "-.5px", color: "var(--ink)", lineHeight: 1.08, marginBottom: 9 }}>{s.name}</div>
-      <div style={{ fontSize: 13, color: "var(--tx-2)", fontWeight: 500, minHeight: 18 }}>
+      <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-.03em", color: "var(--ink)", lineHeight: 1.08, marginBottom: 12 }}>{s.name}</div>
+      {(ts.length > 0 || terminada) && (
+      <div className="row" style={{ gap: 10 }}>
+        <div style={{ flex: 1, height: 5, borderRadius: 3, background: "var(--line)", overflow: "hidden" }}><div style={{ width: `${pct}%`, height: "100%", background: "var(--acc)", borderRadius: 3 }} /></div>
+        <span style={{ fontSize: 13, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{pct}%</span>
+      </div>
+      )}
+      <div style={{ fontSize: 13, color: "var(--tx-2)", fontWeight: 600, minHeight: 18, marginTop: 10 }}>
         {s.next || "Sin eventos próximos"}
       </div>
-      <div className="row between" style={{ borderTop: "1px solid var(--line)", paddingTop: 13, marginTop: 15 }}>
-        <div className="row" style={{ gap: 4 }}>
-          <div className="icon-btn" style={{ width: 32, height: 32 }} onClick={e => { e.stopPropagation(); onEdit(); }}><Icon name="edit" size={14} /></div>
-          <div className="icon-btn" style={{ width: 32, height: 32 }} onClick={e => { e.stopPropagation(); onDelete(); }}><Icon name="trash" size={14} /></div>
-        </div>
-        <span className="link" style={{ fontSize: 13, color: "var(--org-deep)", fontWeight: 600 }}>Abrir →</span>
+      <div className="row" style={{ gap: 4, borderTop: "1px solid var(--line)", paddingTop: 10, marginTop: 12 }}>
+        <div className="icon-btn" style={{ width: 32, height: 32 }} title="Editar" onClick={e => { e.stopPropagation(); onEdit(); }}><Icon name="edit" size={14} /></div>
+        <div className="icon-btn" style={{ width: 32, height: 32 }} title="Eliminar" onClick={e => { e.stopPropagation(); onDelete(); }}><Icon name="trash" size={14} /></div>
       </div>
     </div>
   );
@@ -294,7 +306,9 @@ const Facultad = ({ onOpenSubject, onNav }) => {
 
   return (
     <div className="page page-cozy">
-      <PageHead title="Mis materias" meta={`${activas.length} en curso${terminadas.length ? ` · ${terminadas.length} terminada${terminadas.length !== 1 ? "s" : ""}` : ""}`} />
+      <PageHead title="Mis materias" meta={`${activas.length} en curso${terminadas.length ? ` · ${terminadas.length} terminada${terminadas.length !== 1 ? "s" : ""}` : ""}`}>
+        <button className="btn-soft" onClick={() => onNav && onNav("correlatividades")}><Icon name="space" size={14} /> Correlativas: qué puedo cursar</button>
+      </PageHead>
       <div className="grid" style={gridCols}>
         {activas.map((s, i) => (
           <SubjectGridCard key={s.id} s={s} idx={i}
@@ -303,7 +317,7 @@ const Facultad = ({ onOpenSubject, onNav }) => {
             onDelete={() => delSubject(s)} />
         ))}
         <div className="subj-new" onClick={() => setModal("new")}>
-          <span style={{ width: 44, height: 44, borderRadius: 12, background: "var(--card)", border: "1px solid var(--line)", display: "grid", placeItems: "center", color: "var(--org)", boxShadow: "0 2px 0 #e0d5c3" }}><Icon name="plus" size={20} /></span>
+          <span style={{ width: 44, height: 44, borderRadius: 12, background: "var(--card)", border: "1px solid var(--line)", display: "grid", placeItems: "center", color: "var(--org)", boxShadow: "0 2px 0 var(--step)" }}><Icon name="plus" size={20} /></span>
           <span style={{ fontWeight: 600, fontSize: 14 }}>Nueva materia</span>
         </div>
       </div>

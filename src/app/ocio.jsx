@@ -19,9 +19,9 @@ const TABS = [
 ];
 
 const STATUS_META = {
-  pelis:  { quiero_ver: { label: "Quiero ver", color: "var(--tx-2)", bg: "var(--off)" }, viendo: { label: "Viendo", color: "var(--org-deep)", bg: "#F7E4D3" }, visto: { label: "Visto", color: "#2f5e10", bg: "var(--green-bg)" } },
-  series: { quiero_ver: { label: "Quiero ver", color: "var(--tx-2)", bg: "var(--off)" }, viendo: { label: "Viendo", color: "var(--org-deep)", bg: "#F7E4D3" }, visto: { label: "Visto", color: "#2f5e10", bg: "var(--green-bg)" } },
-  juegos: { a_jugar: { label: "A jugar", color: "var(--tx-2)", bg: "var(--off)" }, jugando: { label: "Jugando", color: "var(--org-deep)", bg: "#F7E4D3" }, terminado: { label: "Terminado", color: "#2f5e10", bg: "var(--green-bg)" } },
+  pelis:  { quiero_ver: { label: "Quiero ver", color: "var(--tx-2)", bg: "var(--off)" }, viendo: { label: "Viendo", color: "var(--org-deep)", bg: "var(--org-bg)" }, visto: { label: "Visto", color: "#2f5e10", bg: "var(--green-bg)" } },
+  series: { quiero_ver: { label: "Quiero ver", color: "var(--tx-2)", bg: "var(--off)" }, viendo: { label: "Viendo", color: "var(--org-deep)", bg: "var(--org-bg)" }, visto: { label: "Visto", color: "#2f5e10", bg: "var(--green-bg)" } },
+  juegos: { a_jugar: { label: "A jugar", color: "var(--tx-2)", bg: "var(--off)" }, jugando: { label: "Jugando", color: "var(--org-deep)", bg: "var(--org-bg)" }, terminado: { label: "Terminado", color: "#2f5e10", bg: "var(--green-bg)" } },
 };
 
 const NOTE_TAGS = ["Jugando", "Al terminar"];
