@@ -4,9 +4,9 @@ import ReactDOM from 'react-dom/client';
 import { Icon } from './icons.jsx';
 import { Store, useStore, toast, ToastHost, ACCENTS } from './store.jsx';
 import { Header, HubbyChatFab, MobileMenu } from './ui.jsx';
-import { Login, Onboarding, ConfirmEmail } from './login.jsx';
+import { Bienvenida } from './bienvenida.jsx';
+import { Acceso } from './acceso.jsx';
 import { Dashboard } from './dashboard2.jsx';
-import { Landing } from './landing.jsx';
 import { FeedbackWidget } from './feedback.jsx';
 import { BottomNav, SideNav } from './navbar.jsx';
 import { Palette } from './palette.jsx';
@@ -292,28 +292,15 @@ function App() {
 
   if (auth === "loading") return <><LoadingScreen />{installOverlay}<ToastHost /></>;
 
-  if (auth === "landing") return (
+  if (auth === "landing" || auth === "login" || auth === "confirm-email") return (
     <>
-      <Landing onStart={() => setAuth("login")} />
-      {installOverlay}
-      <ToastHost />
-    </>
-  );
-
-  if (auth === "login") return (
-    <>
-      <Login
+      <Acceso
+        key={auth === "confirm-email" ? "confirmar" : "acceso"}
+        inicial={auth === "login" ? "login" : auth === "confirm-email" ? "confirmar" : "inicio"}
+        emailInicial={pendingEmail}
         onEnter={afterLogin}
-        onRegister={(email) => { setPendingEmail(email); setAuth("confirm-email"); }}
+        onRegister={(email) => setPendingEmail(email)}
       />
-      {installOverlay}
-      <ToastHost />
-    </>
-  );
-
-  if (auth === "confirm-email") return (
-    <>
-      <ConfirmEmail email={pendingEmail} onGoLogin={() => setAuth("login")} />
       {installOverlay}
       <ToastHost />
     </>
@@ -321,7 +308,7 @@ function App() {
 
   if (auth === "onboarding") return (
     <>
-      <Onboarding onDone={() => setAuth("app")} />
+      <Bienvenida onDone={() => setAuth("app")} />
       {installOverlay}
       <ToastHost />
     </>

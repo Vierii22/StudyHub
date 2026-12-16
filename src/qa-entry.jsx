@@ -20,7 +20,8 @@ import { ConfigSection } from './app/config.jsx';
 import { FeedbackWidget } from './app/feedback.jsx';
 import { WeekPlanner } from './app/weekplanner.jsx';
 import { PlanDia } from './app/planDia.jsx';
-import { Onboarding } from './app/login.jsx';
+import { Bienvenida } from './app/bienvenida.jsx';
+import { Acceso } from './app/acceso.jsx';
 import { Correlatividades } from './app/correlatividades.jsx';
 import { Finales } from './app/finales.jsx';
 import { Ayuda } from './app/ayuda.jsx';
@@ -75,7 +76,7 @@ const sampleData = {
 try { localStorage.setItem("sh_data", JSON.stringify(sampleData)); } catch {}
 Store._replace(sampleData);
 
-const SECTIONS = ["dashboard", "facultad", "facultad-subject", "tareas", "calendario", "planner", "manana", "chat", "ocio", "notas", "correlatividades", "finales", "ayuda", "config", "onboarding"];
+const SECTIONS = ["dashboard", "facultad", "facultad-subject", "tareas", "calendario", "planner", "manana", "chat", "ocio", "notas", "correlatividades", "finales", "ayuda", "config", "onboarding", "acceso", "confirmar"];
 
 function QAApp() {
   const [data] = useStore();
@@ -96,7 +97,9 @@ function QAApp() {
       case "calendario": return <Calendario onOpenSubjectPlanner={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
       case "planner":    return <WeekPlanner onBack={() => nav("dashboard")} />;
       case "manana":     return <PlanDia diaInicial="manana" onBack={() => nav("dashboard")} />;
-      case "onboarding": return <Onboarding onDone={() => nav("dashboard")} />;
+      case "onboarding": return <Bienvenida onDone={() => nav("dashboard")} />;
+      case "acceso": return <Acceso onEnter={() => nav("dashboard")} />;
+      case "confirmar": return <Acceso inicial="confirmar" emailInicial="vos@mail.com" />;
       case "chat":       return <ChatIA />;
       case "ocio":       return <Ocio />;
       case "notas":      return <Notas onNav={nav} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
