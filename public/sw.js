@@ -1,4 +1,4 @@
-const CACHE = 'facudeck-v9';
+const CACHE = 'facudeck-v10';
 
 const PRECACHE = [
   '/',

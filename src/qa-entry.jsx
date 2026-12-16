@@ -80,7 +80,10 @@ const SECTIONS = ["dashboard", "facultad", "facultad-subject", "tareas", "calend
 
 function QAApp() {
   const [data] = useStore();
-  const [section, setSection] = React.useState("dashboard");
+  /* ?section=X abre esa sección; ?limpio=1 esconde la barra de QA (para sacar capturas) */
+  const qp = new URLSearchParams(window.location.search);
+  const limpio = qp.has("limpio");
+  const [section, setSection] = React.useState(() => qp.get("section") || "dashboard");
   const [openSubject, setOpenSubject] = React.useState(null);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [isMobile] = React.useState(() => window.innerWidth <= 768); // igual que app.jsx
@@ -115,10 +118,10 @@ function QAApp() {
     <div className={`app${isMobile ? " app-mobile" : ""}`}>
       {!isMobile && <SideNav section={section} openSubject={openSubject} onNav={nav} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />}
       {/* selector de sección para QA — no es parte de la app real */}
-      <div style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 9999, display: "flex", gap: 4, padding: 4, background: "#000", overflowX: "auto" }}>
+      <div style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 9999, display: limpio ? "none" : "flex", gap: 4, padding: 4, background: "#000", overflowX: "auto" }}>
         {SECTIONS.map(s => <button key={s} onClick={() => { setSection(s === "facultad-subject" ? "facultad" : s); if (s === "facultad-subject") setOpenSubject("s1"); }} style={{ fontSize: 9, padding: "4px 6px", flex: "0 0 auto", background: section === s ? "#D9551F" : "#333", color: "#fff", border: "none", borderRadius: 4 }}>{s}</button>)}
       </div>
-      <div className="main" style={{ marginTop: 24 }}>
+      <div className="main" style={{ marginTop: limpio ? 0 : 24 }}>
         {isMobile && section !== "dashboard" && <Header profile={data.profile} onNav={nav} section={section} onMenu={() => setMenuOpen(true)} />}
         <div className="scroll" style={{ paddingBottom: isMobile ? "110px" : undefined }}>
           {render()}

@@ -43,11 +43,13 @@ const hasLocalProfile = () => {
 
 /* pantalla de carga mientras se verifica la sesión */
 function LoadingScreen() {
+  /* mismo look que la entrada (acceso.css): la F de FacuDeck sobre el cielo de color */
   return (
-    <div style={{ height: "100%", display: "grid", placeItems: "center", background: "var(--bg)" }}>
-      <div style={{ textAlign: "center" }}>
-        <img src="assets/logo.png" alt="FacuDeck" style={{ width: 64, height: 64, borderRadius: 18, boxShadow: "0 16px 40px -14px rgba(217,85,31,.5)", marginBottom: 20 }} />
-        <div className="mono" style={{ color: "var(--tx-3)", letterSpacing: ".2em" }}>CARGANDO…</div>
+    <div className="ac-root ac-cargando" role="status" aria-label="Cargando FacuDeck">
+      <div className="ac-cielo" aria-hidden="true"><i className="ac-b1" /><i className="ac-b2" /><i className="ac-b3" /></div>
+      <div className="ac-cargando-centro">
+        <span className="ac-marca grande"><img src="/assets/logo.png" alt="" width="52" height="52" /><span className="ac-wordmark">Facu<span>Deck</span></span></span>
+        <span className="ac-cargando-barra"><i /></span>
       </div>
     </div>
   );
