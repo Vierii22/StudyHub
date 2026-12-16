@@ -119,7 +119,7 @@ function Landing({ onStart }) {
           Facu<span className="landing-accent">Deck</span>
         </h1>
         <p className="landing-sub">
-          Tu centro de estudio para la facultad.<br />
+          Tu facultad, tu orden.<br />
           Materias, calendario, notas y tu asistente — todo en un lugar.
         </p>
 
