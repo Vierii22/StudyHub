@@ -6,7 +6,7 @@ import { useStore, uid, toast, getAllTasks, todayLocal } from './store.jsx';
 import { syncTaskToCalendar, formatDateToDue } from './syncEngine.js';
 import { mutateTaskIn } from './weekplanner.jsx';
 import { eventosDelDia } from './calendario.jsx';
-import { columnas, aHora } from './inicioLogic.js';
+import { aHora, huecosDelDia, duracionTxt } from './inicioLogic.js';
 
 /* ============================================================
    PLANEAR MAÑANA (y "armar tu día")
@@ -21,7 +21,7 @@ import { columnas, aHora } from './inicioLogic.js';
    Llegan acá los avisos: noche → mañana, mañana → hoy.
    ============================================================ */
 
-const HORAS = Array.from({ length: 17 }, (_, i) => i + 7); /* 7:00 a 23:00 */
+const HORAS = Array.from({ length: 24 }, (_, i) => i); /* el día entero: 00 a 23 */
 const LEGACY_HORA = { m: 9, t: 15, n: 20 };
 const horaDe = (f) => typeof f === "number" ? f : (f && LEGACY_HORA[f] != null ? LEGACY_HORA[f] : null);
 const fmt = (h) => { const m = Math.round(h * 60); return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
@@ -31,7 +31,7 @@ const isoDe = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 
 const horaDeEvento = (e) => {
   const m = /^(\d{1,2})/.exec(e.time || "");
   if (!m) return null;
-  return Math.min(23, Math.max(7, parseInt(m[1], 10)));
+  return Math.min(23, Math.max(0, parseInt(m[1], 10)));
 };
 
 /* tarea que se toca o se arrastra */
@@ -61,80 +61,21 @@ const Chip = ({ t, materia, elegida, enHora, onElegir, onSacar, hora, onMover })
   );
 };
 
-/* una hora del día: se toca (con una tarea elegida) o se suelta encima */
-const Fila = ({ h, fijos, tareas, hayElegida, esAhora, onTocar, children }) => {
-  const { setNodeRef, isOver } = useDroppable({ id: `h|${h}` });
-  const vacia = !fijos.length && !tareas.length;
+/* un libre del día: se toca (con una tarea elegida) o se suelta encima */
+const inicioHueco = (g) => Math.ceil(g.s * 4 - 1e-6) / 4;
+const Hueco = ({ g, hayElegida, onTocar }) => {
+  const { setNodeRef, isOver } = useDroppable({ id: `g|${g.s}|${g.e}`, disabled: g.pasado });
+  const activo = hayElegida && !g.pasado;
+  const desde = inicioHueco(g);
   return (
     <div ref={setNodeRef}
-      className={`pd-fila${isOver ? " encima" : ""}${hayElegida ? " esperando" : ""}${vacia ? " vacia" : ""}${esAhora ? " ahora" : ""}${h < 13 ? " manana" : ""}`}
-      onClick={hayElegida ? () => onTocar(h) : undefined}
-      role={hayElegida ? "button" : undefined}
-      aria-label={hayElegida ? `Ubicar a las ${fmt(h)}` : undefined}>
-      <div className="pd-hora">{fmt(h)}</div>
-      <div className="pd-slot">
-        {fijos.map((f) => (
-          <div key={f.id} className={`pd-fijo k-${f.kind || "evento"}`}>
-            <span className="pd-fijo-barra" style={f.color ? { background: f.color } : undefined} />
-            <span className="pd-fijo-t">{f.title}</span>
-            <span className="pd-fijo-h">{f.time}{f.timeTo ? `–${f.timeTo}` : ""}</span>
-          </div>
-        ))}
-        {children}
-        {vacia && hayElegida && <span className="pd-aca">Ubicar acá</span>}
-      </div>
-    </div>
-  );
-};
-
-/* ---------- vista AGENDA: las horas como grilla y cada cosa en su lugar y su tamaño ---------- */
-const PX_HORA = 60;
-
-const HoraAgenda = ({ h, hayElegida, onTocar }) => {
-  const { setNodeRef, isOver } = useDroppable({ id: `h|${h}` });
-  /* con una tarea elegida, el toque cae en el cuarto de hora que tocaste */
-  const tocar = (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const cuarto = Math.max(0, Math.min(3, Math.floor(((e.clientY - r.top) / r.height) * 4)));
-    onTocar(h + cuarto * 0.25);
-  };
-  return (
-    <div ref={setNodeRef} className={`pd-ag-hora${isOver ? " encima" : ""}${hayElegida ? " esperando" : ""}`} style={{ height: PX_HORA }}
-      onClick={hayElegida ? tocar : undefined} role={hayElegida ? "button" : undefined} aria-label={hayElegida ? `Ubicar a las ${fmt(h)}` : undefined}>
-      <span>{fmt(h)}</span>
-    </div>
-  );
-};
-
-const Agenda = ({ fijos, tareas, elegida, esHoy, onTocar, materia, onElegir, onSacar, onMover }) => {
-  const items = [
-    ...fijos.filter((f) => f.h != null).map((f) => {
-      const s = aHora(f.time), fin = aHora(f.timeTo);
-      return { id: f.id, s, e: fin != null && fin > s ? fin : s + 1, fijo: f };
-    }),
-    ...tareas.map((t) => ({ id: t.id, s: horaDe(t.franja), e: horaDe(t.franja) + (Number(t.dur) > 0 ? Number(t.dur) : 0.75), tarea: t })),
-  ];
-  const desde = Math.min(HORAS[0], ...items.map((i) => Math.floor(i.s)));
-  const horas = HORAS[0] > desde ? [...Array.from({ length: HORAS[0] - desde }, (_, i) => desde + i), ...HORAS] : HORAS;
-  const ahora = new Date().getHours() + new Date().getMinutes() / 60;
-  return (
-    <div className="pd-ag">
-      {horas.map((h) => <HoraAgenda key={h} h={h} hayElegida={!!elegida} onTocar={onTocar} />)}
-      <div className="pd-ag-capa">
-        {columnas(items).map((it) => (
-          <div key={it.id} className="pd-ag-bloque" style={{ top: (it.s - desde) * PX_HORA + 1, height: Math.max(38, (it.e - it.s) * PX_HORA - 3), left: `${(it.col / it.cols) * 100}%`, width: `calc(${100 / it.cols}% - 4px)` }}>
-            {it.fijo ? (
-              <div className={`pd-ag-fijo k-${it.fijo.kind || "evento"}`} style={{ borderLeftColor: it.fijo.color || "var(--org)" }}>
-                <b>{it.fijo.title}</b><small>{it.fijo.time}{it.fijo.timeTo ? `–${it.fijo.timeTo}` : ""}</small>
-              </div>
-            ) : (
-              <Chip t={it.tarea} materia={it.cols > 1 ? "" : materia(it.tarea.subject)} enHora hora={fmt(it.s)} elegida={elegida === it.id}
-                onElegir={() => onElegir(it.id)} onSacar={() => onSacar(it.id)} onMover={(d) => onMover(it.id, d)} />
-            )}
-          </div>
-        ))}
-        {esHoy && ahora >= desde && ahora <= HORAS[HORAS.length - 1] + 1 && <span className="pd-ag-ahora" style={{ top: (ahora - desde) * PX_HORA }} />}
-      </div>
+      className={`pd-hueco${g.pasado ? " pasado" : ""}${activo ? " esperando" : ""}${isOver ? " encima" : ""}`}
+      onClick={activo ? () => onTocar(desde) : undefined}
+      role={activo ? "button" : undefined}
+      aria-label={activo ? `Ubicar a las ${fmt(desde)}` : undefined}>
+      <div className="pd-hueco-h"><b>{fmt(g.s)}</b><span>{fmt(g.e)}</span></div>
+      <div className="pd-hueco-t"><b>Libre</b><small>{duracionTxt(g.e - g.s)}</small></div>
+      {activo && <span className="pd-hueco-cta">Ubicar {fmt(desde)}</span>}
     </div>
   );
 };
@@ -146,8 +87,7 @@ const PlanDia = ({ diaInicial = "manana", onBack }) => {
   const [texto, setTexto] = React.useState("");
   const [arrastrada, setArrastrada] = React.useState(null);
   const [horaSobre, setHoraSobre] = React.useState(null); /* hora exacta (con minutos) sobre la que se está arrastrando */
-  const [vista, setVista] = React.useState(() => { try { return localStorage.getItem("sh_plan_vista") === "agenda" ? "agenda" : "lista"; } catch { return "lista"; } });
-  const cambiarVista = (v) => { setVista(v); try { localStorage.setItem("sh_plan_vista", v); } catch {} };
+  const listaRef = React.useRef(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   const hoy = todayLocal();
@@ -182,7 +122,7 @@ const PlanDia = ({ diaInicial = "manana", onBack }) => {
   const mover = (id, d) => {
     const t = getAllTasks(data).find((x) => x.id === id); const h = horaDe(t?.franja);
     if (h == null) return;
-    const nuevo = Math.min(23.75, Math.max(7, h + d));
+    const nuevo = Math.min(23.75, Math.max(0, h + d));
     set((s) => mutateTaskIn(s, id, { franja: nuevo })); sincronizar(id);
   };
   const sacarHora = (id) => { set((s) => mutateTaskIn(s, id, { franja: null })); sincronizar(id); };
@@ -213,22 +153,51 @@ const PlanDia = ({ diaInicial = "manana", onBack }) => {
     toast(`Listo: ubiqué ${plan.length === 1 ? "1 tarea" : plan.length + " tareas"}. Tocá la ✕ para sacar la que no.`);
   };
 
-  /* la hora exacta sale de dónde cae el centro de lo arrastrado dentro de la fila: arriba = :00, abajo = :45 */
+  /* la hora exacta sale de dónde cae el centro de lo arrastrado dentro del libre:
+     arriba = el principio, abajo = el final (de a 15 min) */
   const horaExacta = ({ active, over }) => {
     if (!over) return null;
-    const h = parseInt(String(over.id).split("|")[1], 10);
-    if (Number.isNaN(h)) return null;
-    const a = active.rect.current.translated, o = over.rect;
-    if (!a || !o || !o.height) return h;
-    const centro = a.top + a.height / 2;
-    const cuarto = Math.max(0, Math.min(3, Math.floor(((centro - o.top) / o.height) * 4)));
-    return h + cuarto * 0.25;
+    const [tipo, a, b] = String(over.id).split("|");
+    if (tipo !== "g") return null;
+    const gs = Number(a), ge = Number(b);
+    if (Number.isNaN(gs) || Number.isNaN(ge)) return null;
+    const base = inicioHueco({ s: gs });
+    const ult = Math.max(base, Math.floor((ge - 0.25) * 4) / 4);
+    const r = active.rect.current.translated, o = over.rect;
+    if (!r || !o || !o.height) return base;
+    const frac = Math.max(0, Math.min(1, (r.top + r.height / 2 - o.top) / o.height));
+    return Math.max(base, Math.min(ult, Math.floor((gs + frac * (ge - gs)) * 4) / 4));
   };
   const alSoltar = (ev) => {
     const h = horaExacta(ev);
     setArrastrada(null); setHoraSobre(null);
     if (h != null) ubicar(ev.active.data.current.id, h);
   };
+
+  /* la lista: lo que tiene hora y, entre medio, TODOS los libres de 00 a 24 */
+  const esHoy = dia === "hoy";
+  const ahoraH = new Date().getHours() + new Date().getMinutes() / 60;
+  const cosas = [
+    ...fijos.filter((f) => f.h != null).map((f) => {
+      const ini = aHora(f.time), fin = aHora(f.timeTo);
+      return ini == null ? null : { id: "f" + f.id, s: ini, e: fin != null && fin > ini ? fin : ini + 1, fijo: f };
+    }).filter(Boolean),
+    ...conHora.map((t) => { const ini = horaDe(t.franja); return { id: "t" + t.id, s: ini, e: ini + (Number(t.dur) > 0 ? Number(t.dur) : 0.75), tarea: t }; }),
+  ];
+  const filas = [
+    ...cosas.map((c) => ({ ...c, k: "c" })),
+    ...huecosDelDia(cosas, esHoy ? ahoraH : null).map((g) => ({ ...g, id: `g${g.s}`, k: "g" })),
+  ].sort((a, b) => a.s - b.s || (a.k === "g") - (b.k === "g"));
+  /* hoy: la marca de "ahora" va antes de lo primero que no pasó; mañana se abre en las 7 */
+  const ancla = esHoy ? filas.findIndex((f) => (f.k === "g" ? !f.pasado : f.e > ahoraH)) : filas.findIndex((f) => f.e > 7);
+  const anclaEn = ancla < 0 ? filas.length : ancla;
+
+  React.useEffect(() => {
+    const caja = listaRef.current;
+    const m = caja && caja.querySelector("[data-ancla]");
+    if (!caja || !m || caja.scrollHeight <= caja.clientHeight) return;
+    caja.scrollTop = Math.max(0, m.offsetTop - 6);
+  }, [dia]);
 
   const tareaArrastrada = arrastrada ? delDia.find((t) => t.id === arrastrada) : null;
   const resumen = cuantas + sinHora.length === 0
@@ -275,9 +244,7 @@ const PlanDia = ({ diaInicial = "manana", onBack }) => {
                   onElegir={() => setElegida(elegida === t.id ? null : t.id)} />
               ))}
             </div>
-            <div className={`pd-ayuda${elegida ? " activa" : ""}`}>
-              {elegida ? "Ahora tocá la hora 👇 (después podés ajustarla de a 15 min)" : "Tocá una y después la hora, o arrastrala: soltala en la parte de arriba o de abajo de la fila para 8:00, 8:15, 8:30 o 8:45 (el cartel te muestra la hora). Con ella elegida, −15 / +15 también."}
-            </div>
+            {elegida && <div className="pd-ayuda activa">Ahora tocá un libre 👇 (después la ajustás de a 15 min)</div>}
           </section>
         )}
 
@@ -300,7 +267,7 @@ const PlanDia = ({ diaInicial = "manana", onBack }) => {
           </details>
         )}
 
-        <section className="pd-dia" aria-label={`Horas de ${dia === "hoy" ? "hoy" : "mañana"}`}>
+        <section className="pd-dia" ref={listaRef} aria-label={`Horas de ${dia === "hoy" ? "hoy" : "mañana"}`}>
           {fijosSinHora.length > 0 && (
             <div className="pd-todo-el-dia">
               <span className="pd-etiqueta">Todo el día</span>
@@ -311,26 +278,31 @@ const PlanDia = ({ diaInicial = "manana", onBack }) => {
               ))}
             </div>
           )}
-          <div className="seg pd-vista" role="tablist" aria-label="Cómo verlo">
-            <button type="button" role="tab" aria-selected={vista === "lista"} className={vista === "lista" ? "on" : ""} onClick={() => cambiarVista("lista")}>Lista</button>
-            <button type="button" role="tab" aria-selected={vista === "agenda"} className={vista === "agenda" ? "on" : ""} onClick={() => cambiarVista("agenda")}>Agenda</button>
-          </div>
-          {vista === "agenda" && (
-            <Agenda fijos={fijos} tareas={conHora} elegida={elegida} esHoy={dia === "hoy"} materia={materia}
-              onTocar={(hh) => ubicar(elegida, hh)} onElegir={(id) => setElegida(elegida === id ? null : id)} onSacar={sacarHora} onMover={mover} />
-          )}
-          {vista === "lista" && HORAS.map((h) => {
-            const tareas = conHora.filter((t) => horaFila(t.franja) === h);
-            return (
-              <Fila key={h} h={h} fijos={fijos.filter((f) => f.h === h)} tareas={tareas}
-                hayElegida={!!elegida} esAhora={dia === "hoy" && h === horaActual} onTocar={(hh) => ubicar(elegida, hh)}>
-                {tareas.map((t) => (
-                  <Chip key={t.id} t={t} materia={materia(t.subject)} enHora hora={fmt(horaDe(t.franja))} onMover={(d) => mover(t.id, d)} elegida={elegida === t.id}
-                    onElegir={() => setElegida(elegida === t.id ? null : t.id)} onSacar={() => sacarHora(t.id)} />
-                ))}
-              </Fila>
-            );
-          })}
+          {filas.map((f, i) => (
+            <React.Fragment key={f.id}>
+              {i === anclaEn && (esHoy ? <div className="pd-ahora" data-ancla="1"><span>Ahora · {fmt(ahoraH)}</span></div> : <span data-ancla="1" />)}
+              {f.k === "g"
+                ? <Hueco g={f} hayElegida={!!elegida} onTocar={(hh) => ubicar(elegida, hh)} />
+                : (
+                  <div className="pd-fila">
+                    <div className="pd-hora">{fmt(f.s)}</div>
+                    <div className="pd-slot">
+                      {f.fijo ? (
+                        <div className={`pd-fijo k-${f.fijo.kind || "evento"}`}>
+                          <span className="pd-fijo-barra" style={f.fijo.color ? { background: f.fijo.color } : undefined} />
+                          <span className="pd-fijo-t">{f.fijo.title}</span>
+                          <span className="pd-fijo-h">{f.fijo.time}{f.fijo.timeTo ? `–${f.fijo.timeTo}` : ""}</span>
+                        </div>
+                      ) : (
+                        <Chip t={f.tarea} materia={materia(f.tarea.subject)} enHora hora={fmt(f.s)} onMover={(d) => mover(f.tarea.id, d)} elegida={elegida === f.tarea.id}
+                          onElegir={() => setElegida(elegida === f.tarea.id ? null : f.tarea.id)} onSacar={() => sacarHora(f.tarea.id)} />
+                      )}
+                    </div>
+                  </div>
+                )}
+            </React.Fragment>
+          ))}
+          {anclaEn === filas.length && esHoy && <div className="pd-ahora" data-ancla="1"><span>Ahora · {fmt(ahoraH)}</span></div>}
         </section>
 
         <DragOverlay dropAnimation={{ duration: 180, easing: "cubic-bezier(.2,.8,.2,1)" }}>

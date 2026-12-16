@@ -55,6 +55,15 @@
 .ini .ini-racha, .ini .ini-avatar{ position:absolute; top:0; z-index:2; border:none; cursor:pointer; background:rgba(255,255,255,.72); box-shadow:inset 0 0 0 1px rgba(255,255,255,.9), 0 8px 20px -12px rgba(40,30,60,.4); }
 .ini .ini-racha{ left:0; height:32px; padding:0 11px 0 9px; border-radius:16px; display:flex; align-items:center; gap:4px; font-size:13px; font-weight:800; }
 .ini-racha svg{ color:var(--acc); }
+.ini .ini-racha-aviso{ position:absolute; top:44px; left:50%; z-index:3; width:min(320px, calc(100% - 8px)); display:flex; align-items:center; gap:11px; padding:10px 14px 10px 10px; border:none; border-radius:20px; text-align:left; cursor:pointer;
+  background:var(--ink); color:var(--on-ink); box-shadow:0 18px 36px -18px rgba(22,20,28,.6);
+  opacity:0; transform:translate(-50%, -10px) scale(.97); pointer-events:none; transition:opacity .28s ease, transform .45s cubic-bezier(.32,.72,0,1); }
+.ini .ini-racha-aviso.ver{ opacity:1; transform:translate(-50%, 0) scale(1); pointer-events:auto; }
+.ini-racha-aviso .ic{ width:34px; height:34px; flex:0 0 auto; border-radius:17px; display:grid; place-items:center; background:var(--acc); color:#fff; }
+.ini-racha-aviso .tx{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+.ini-racha-aviso b{ font-size:14.5px; font-weight:800; letter-spacing:-.01em; }
+.ini-racha-aviso small{ font-size:12.5px; font-weight:600; opacity:.75; }
+@media (prefers-reduced-motion: reduce){ .ini .ini-racha-aviso{ transition:opacity .2s ease; transform:translate(-50%, 0); } }
 .ini .ini-avatar{ right:0; width:42px; height:42px; border-radius:21px; display:grid; place-items:center; font-size:16px; font-weight:800; overflow:hidden; padding:0; }
 .ini-avatar img{ width:100%; height:100%; object-fit:cover; }
 .ini-marca{ margin-top:8px; font-size:14px; font-weight:800; letter-spacing:-.02em; animation:iniSube .6s cubic-bezier(.22,1,.36,1) both; }
@@ -101,6 +110,7 @@
 .an-chip.fuerte{ background:var(--org-bg); color:var(--org-deep); }
 .an-chip.destino{ background:transparent; box-shadow:none; color:var(--tx-2); padding:3px 2px; }
 .an-chip.boton{ cursor:pointer; background:var(--field); box-shadow:none; }
+.an-chip.boton.fuerte{ background:var(--ink); color:var(--on-ink); }
 .an-dias{ margin-left:auto; display:flex; padding:3px; border-radius:17px; background:rgba(255,255,255,.85); box-shadow:0 8px 20px -14px rgba(40,30,60,.4); }
 .an-dias button{ border:none; background:transparent; min-height:28px; padding:0 11px; border-radius:14px; font-size:12.5px; font-weight:700; color:var(--tx-2); cursor:pointer; }
 .ini .an-dias button{ color:var(--tx-2); }
@@ -350,23 +360,23 @@
 .mes-ev .tipo.parcial{ background:var(--ink); color:var(--on-ink); }
 
 /* ══════════ PLANIFICAR: vista Agenda (app/planDia.jsx) ══════════ */
-.pd-vista{ display:flex; margin:0 0 10px; width:100%; max-width:260px; }
-.pd-vista button{ flex:1; }
-.pd-ag{ position:relative; }
-.pd-ag-hora{ position:relative; border-top:1px solid var(--line); box-sizing:border-box; }
-.pd-ag-hora span{ position:absolute; left:0; top:4px; font-size:11.5px; font-weight:800; color:var(--tx-3); font-variant-numeric:tabular-nums; }
-.pd-ag-hora.esperando{ cursor:pointer; background:color-mix(in oklch, var(--acc) 5%, transparent); }
-.pd-ag-hora.encima{ background:color-mix(in oklch, var(--acc) 16%, transparent); }
-.pd-ag-capa{ position:absolute; left:48px; right:0; top:0; bottom:0; pointer-events:none; }
-.pd-ag-bloque{ position:absolute; box-sizing:border-box; pointer-events:auto; display:flex; }
-.pd-ag-bloque > *{ width:100%; min-width:0; box-sizing:border-box; overflow:hidden; }
-.pd-ag-bloque .pd-chip{ height:100%; align-items:center; max-width:none; }
-.pd-ag-fijo{ padding:6px 10px; border-radius:14px; border-left:4px solid var(--org); background:var(--card); box-shadow:var(--shadow); display:flex; flex-direction:column; justify-content:flex-start; }
-.pd-ag-fijo b{ font-size:13px; font-weight:800; line-height:1.2; }
-.pd-ag-fijo small{ font-size:11.5px; color:var(--tx-2); font-weight:600; }
-.pd-ag-ahora{ position:absolute; left:-6px; right:0; height:2px; background:var(--acc); }
-.pd-ag-ahora::before{ content:""; position:absolute; left:0; top:-3px; width:8px; height:8px; border-radius:4px; background:var(--acc); }
-.pd-ag{ margin:0 8px; }
+/* Planificar: una sola lista con lo que tiene hora y todos los libres de 00 a 24 */
+.pd-hueco{ display:grid; grid-template-columns:62px minmax(0,1fr) auto; align-items:center; gap:0 10px; min-height:64px; padding:10px 14px 10px 0; border-top:1px solid var(--line); box-sizing:border-box; transition:background var(--dur-fast) var(--ease-out), opacity var(--dur-fast); }
+.pd-dia > .pd-hueco:first-child, .pd-dia > .pd-ahora:first-child + .pd-hueco{ border-top:0; }
+.pd-hueco-h{ display:flex; flex-direction:column; gap:3px; padding-left:16px; font-variant-numeric:tabular-nums; }
+.pd-hueco-h b{ font:700 13px/1 var(--font-mono); color:var(--tx-1); }
+.pd-hueco-h span{ font:500 11.5px/1 var(--font-mono); color:var(--tx-3); }
+.pd-hueco-t{ display:flex; align-items:baseline; gap:8px; min-width:0; }
+.pd-hueco-t b{ font-size:15px; font-weight:800; color:var(--tx-2); }
+.pd-hueco-t small{ font-size:13px; font-weight:600; color:var(--tx-3); white-space:nowrap; }
+.pd-hueco-cta{ height:36px; padding:0 14px; border-radius:18px; display:inline-flex; align-items:center; background:var(--ink); color:var(--on-ink); font-size:13.5px; font-weight:800; white-space:nowrap; }
+.pd-hueco.esperando{ cursor:pointer; }
+.pd-hueco.esperando:hover, .pd-hueco.encima{ background:var(--org-soft); }
+.pd-hueco.pasado{ opacity:.4; }
+.pd-ahora{ position:relative; height:0; border-top:2px solid var(--org); margin:12px 12px 12px 10px; z-index:1; }
+.pd-ahora::before{ content:""; position:absolute; left:-4px; top:-6px; width:10px; height:10px; border-radius:5px; background:var(--org); }
+.pd-ahora span{ position:absolute; right:0; top:-11px; padding:2px 8px; border-radius:10px; background:var(--org); color:#fff; font:800 11px/16px var(--font-body); }
+
 
 /* toasts por encima de Estudio y de las hojas */
 .toast-wrap{ z-index:1000; }

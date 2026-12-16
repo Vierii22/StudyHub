@@ -26,16 +26,28 @@ const PADRE = { correlatividades: "notas", finales: "notas", planner: "dashboard
 const activoDe = (section) => PADRE[section] || section;
 
 export function BottomNav({ section, onNav }) {
-  const act = activoDe(section);
+  /* la píldora se mueve primero y la pantalla cambia un instante después:
+     así el gesto no se traba aunque la sección nueva tarde en armarse */
+  const [pend, setPend] = React.useState(null);
+  const tt = React.useRef(0);
+  React.useEffect(() => { setPend(null); }, [section]);
+  React.useEffect(() => () => clearTimeout(tt.current), []);
+  const act = pend || activoDe(section);
+  const ir = (id) => {
+    if (id === act) { if (id !== section) onNav(id); return; }
+    setPend(id);
+    clearTimeout(tt.current);
+    tt.current = setTimeout(() => onNav(id), 34);
+  };
   return (
     <div className="fd-bottom" role="navigation" aria-label="Secciones">
       <nav className="fd-bar">
         {TABS.map((t) => {
           const on = act === t.id;
           return (
-            <button key={t.id} className={`fd-tab${on ? " on" : ""}`} onClick={() => onNav(t.id)} aria-label={t.label} aria-current={on ? "page" : undefined}>
+            <button key={t.id} className={`fd-tab${on ? " on" : ""}`} onClick={() => ir(t.id)} aria-label={t.label} aria-current={on ? "page" : undefined}>
               <Icon name={t.icon} size={20} />
-              {on && <span>{t.label}</span>}
+              <span aria-hidden={!on}>{t.label}</span>
             </button>
           );
         })}

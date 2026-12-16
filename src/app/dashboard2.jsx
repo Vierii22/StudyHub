@@ -138,7 +138,9 @@ const Dashboard = ({ onNav, onOpenSubject, onMenu }) => {
         data={data} set={set} onNav={onNav} onOpenSubject={onOpenSubject}
         onMenu={celu ? onMenu : null}
         compacto={compacto}
-        bandeja={<InboxCard />}
+        /* "Se me ocurre" salió del Inicio (decisión 15/12: abajo de "Tu día" va solo el anotador).
+           Solo se muestra si alguien ya tiene cosas ahí, para que las pueda ordenar. */
+        bandeja={(data.inbox || []).length > 0 ? <InboxCard /> : null}
         avisos={<>
           {celu ? <InstallReminder fallback={<NotifyReminder />} /> : <NotifyReminder />}
           <ClaseSinAnotar onOpenSubject={onOpenSubject} />

@@ -434,7 +434,29 @@ const tipoDe = (e) => ["clase", "parcial", "entrega", "estudio"].includes(e.kind
 const colorEv = (e, subjects) => subjOf(e, subjects)?.color || e.color || "var(--org)";
 const fechaIso = (y, m, d) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 
-const MonthView = ({ viewDate, events, subjects, sel, onSel, onEvent, onNew }) => {
+/* desliza la pantalla hasta que el día elegido quede a la vista (solo hacia abajo) */
+function verDiaEn(el) {
+  if (!el) return;
+  let p = el.parentElement;
+  while (p && p !== document.body) {
+    const oy = getComputedStyle(p).overflowY;
+    if ((oy === "auto" || oy === "scroll") && p.scrollHeight > p.clientHeight) break;
+    p = p.parentElement;
+  }
+  const caja = p && p !== document.body ? p.getBoundingClientRect() : { top: 0, height: window.innerHeight };
+  const r = el.getBoundingClientRect();
+  const meta = caja.top + caja.height * 0.42;
+  const d = r.top - meta;
+  if (d <= 8) return;
+  const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto";
+  if (p && p !== document.body) p.scrollBy({ top: d, behavior: suave }); else window.scrollBy({ top: d, behavior: suave });
+}
+
+const MonthView = ({ viewDate, events, subjects, sel, onSel, onEvent, onNew, verAlEntrar }) => {
+  const hojaRef = React.useRef(null);
+  const tt = React.useRef(0);
+  const ver = () => { clearTimeout(tt.current); tt.current = setTimeout(() => verDiaEn(hojaRef.current), 40); };
+  React.useEffect(() => { if (verAlEntrar) { clearTimeout(tt.current); tt.current = setTimeout(() => verDiaEn(hojaRef.current), 350); } return () => clearTimeout(tt.current); }, [verAlEntrar]);
   const vYear = viewDate.getFullYear(), vMonth = viewDate.getMonth();
   const hoy = todayISO();
   const daysInMonth = new Date(vYear, vMonth + 1, 0).getDate();
@@ -460,7 +482,7 @@ const MonthView = ({ viewDate, events, subjects, sel, onSel, onEvent, onNew }) =
           const puntos = evs.filter(e => e !== aro).slice(0, 3);
           return (
             <button key={d} type="button" className={`mes-dia${iso === elegido ? " sel" : ""}${iso === hoy ? " hoy" : ""}`}
-              onClick={() => onSel(iso)} aria-pressed={iso === elegido}
+              onClick={() => { onSel(iso); ver(); }} aria-pressed={iso === elegido}
               aria-label={`${d}: ${evs.length ? evs.map(e => e.title).join(", ") : "sin eventos"}`}>
               <span className="num" style={aro ? { boxShadow: `inset 0 0 0 2px ${colorEv(aro, subjects)}` } : undefined}>{d}</span>
               <span className="puntos">{puntos.map(e => <i key={e.id} style={{ background: colorEv(e, subjects) }} />)}</span>
@@ -469,7 +491,7 @@ const MonthView = ({ viewDate, events, subjects, sel, onSel, onEvent, onNew }) =
         })}
       </div>
 
-      <div className="mes-hoja">
+      <div className="mes-hoja" ref={hojaRef}>
         <div className="mes-hoja-cab">
           <h2>{titulo}</h2>
           <span>{delDia.length === 1 ? "1 evento" : `${delDia.length} eventos`}</span>
@@ -637,13 +659,19 @@ function deriveClassEvents(subjects) {
 }
 
 /* ---------- pantalla principal ---------- */
+/* "Ver ›" de Anotar: deja el día guardado para que el Calendario abra ahí */
+const IR_KEY = "sh_cal_ir";
+const leerIr = () => { try { const v = sessionStorage.getItem(IR_KEY); return /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : null; } catch { return null; } };
+
 const Calendario = ({ onOpenSubjectPlanner }) => {
   const [data, set] = useStore();
   const [modal, setModal] = React.useState(null);
-  const [diaSel, setDiaSel] = React.useState(null); /* día elegido en la vista Mes */
+  const [irA] = React.useState(leerIr);
+  React.useEffect(() => { try { sessionStorage.removeItem(IR_KEY); } catch {} }, []);
+  const [diaSel, setDiaSel] = React.useState(irA); /* día elegido en la vista Mes */
   const [filtro, setFiltro] = React.useState("todo");
   const [vista, setVista] = React.useState("mes");
-  const [viewDate, setView] = React.useState(() => new Date());
+  const [viewDate, setView] = React.useState(() => irA ? new Date(irA + "T12:00") : new Date());
   const icsRef = React.useRef();
 
   React.useEffect(() => {
@@ -749,7 +777,7 @@ const Calendario = ({ onOpenSubjectPlanner }) => {
       )}
 
       {vista === "semana" && <WeekView viewDate={viewDate} events={filtrados} subjects={data.subjects} onDay={(iso) => nuevoEn(iso)} onEvent={onEventClick} onMoveEvent={moveEvent} />}
-      {vista === "mes" && <MonthView viewDate={viewDate} events={filtrados} subjects={data.subjects} sel={diaSel} onSel={setDiaSel} onEvent={onEventClick} onNew={nuevoEn} />}
+      {vista === "mes" && <MonthView viewDate={viewDate} events={filtrados} subjects={data.subjects} sel={diaSel} onSel={setDiaSel} onEvent={onEventClick} onNew={nuevoEn} verAlEntrar={!!irA} />}
       {vista === "año" && <YearView year={viewDate.getFullYear()} events={events} onOpenMonth={(m) => { setView(new Date(viewDate.getFullYear(), m, 1)); setVista("mes"); }} />}
 
       {modal && <EventModal day={modal.day} month={modal.month} year={modal.year} event={modal.event} series={modal.series} onClose={() => setModal(null)} />}

@@ -4,7 +4,7 @@ import { getAllTasks, todayLocal, toast } from './store.jsx';
 import { HubbyOrb } from './hubbyOrb.jsx';
 import { CaptureBar } from './coach.jsx';
 import { eventosDelDia } from './calendario.jsx';
-import { armarDia, conHuecos, ahoraYSigue, sinHora, resumenDia, racha, hhmm, duracionTxt, CATEGORIAS } from './inicioLogic.js';
+import { armarDia, conHuecos, ahoraYSigue, sinHora, resumenDia, racha, avisoRacha, hhmm, duracionTxt, CATEGORIAS } from './inicioLogic.js';
 
 /* ============================================================
    INICIO (diseño FacuDeck: "Simple" + anotar Aurora + ahora en Pila)
@@ -122,6 +122,17 @@ const Inicio = ({ data, set, onNav, onOpenSubject, onMenu, avisos, bandeja, comp
   const resumen = resumenDia({ conHora, todoElDia, pendientesHoy: deHoy.length, hayMaterias: materias.length > 0 });
   const examen = proximoExamen(data, hoy);
   const dias = racha(todas, hoy);
+  const aviso = avisoRacha(todas, hoy);
+
+  /* el día que sumás uno a la racha, un aviso chico arriba (una vez por día) que se va solo */
+  const [rachaVer, setRachaVer] = React.useState(false);
+  React.useEffect(() => {
+    if (!aviso) return;
+    try { if (localStorage.getItem("sh_racha_aviso") === hoy) return; localStorage.setItem("sh_racha_aviso", hoy); } catch { return; }
+    const a = setTimeout(() => setRachaVer(true), 1200);
+    const b = setTimeout(() => setRachaVer(false), 6800);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, [!!aviso, hoy]); // eslint-disable-line react-hooks/exhaustive-deps
   const noche = ahora >= 19;
 
   const subjectDe = (id) => materias.find((s) => s.id === id);
@@ -163,6 +174,16 @@ const Inicio = ({ data, set, onNav, onOpenSubject, onMenu, avisos, bandeja, comp
 
       <div className="ini-grid">
         <section className="ini-hero">
+          {aviso && (
+            <button type="button" className={`ini-racha-aviso${rachaVer ? " ver" : ""}`} role="status" aria-hidden={!rachaVer} tabIndex={rachaVer ? 0 : -1}
+              onClick={() => { setRachaVer(false); onNav("tareas"); }}>
+              <span className="ic"><Icon name="fire" size={17} /></span>
+              <span className="tx">
+                <b>{aviso.record ? `Nueva mejor racha: ${aviso.dias} días` : `${aviso.dias} días seguidos`}</b>
+                <small>{aviso.record ? "Superaste tu récord. Bien ahí." : "Sumaste uno más. Seguí así."}</small>
+              </span>
+            </button>
+          )}
           {dias >= 2 && (
             <button type="button" className="ini-racha" title={`${dias} días seguidos terminando algo`} onClick={() => onNav("tareas")}>
               <Icon name="fire" size={14} /> {dias}
@@ -203,7 +224,7 @@ const Inicio = ({ data, set, onNav, onOpenSubject, onMenu, avisos, bandeja, comp
         </section>
 
         <div className="ini-lado">
-          <CaptureBar data={data} />
+          <CaptureBar data={data} onNav={onNav} />
 
           {enCurso && (
             <div className={`ini-pila${sigue ? " doble" : ""}`}>

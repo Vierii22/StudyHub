@@ -33,7 +33,15 @@ function entender(texto, data, dia) {
   return { ...p, dia, fecha: dia === "hoy" ? todayLocal() : isoMas(1), fechaL: dia === "hoy" ? "Hoy" : "Mañana" };
 }
 
-const CaptureBar = ({ data }) => {
+/* a dónde lleva "Ver ›" después de guardar */
+function destinoDe(accion, p) {
+  if (accion.type === "add_event") return p.fecha ? { sec: "calendario", iso: p.fecha, l: "Calendario" } : { sec: "calendario", l: "Calendario" };
+  if (p.fecha === todayLocal()) return { sec: "armar-hoy", l: "Planificar" };
+  if (p.fecha === isoMas(1)) return { sec: "manana", l: "Planificar" };
+  return { sec: "tareas", l: "Tareas" };
+}
+
+const CaptureBar = ({ data, onNav }) => {
   const [text, setText] = React.useState("");
   const [dia, setDia] = React.useState(null); /* null = lo que diga la frase */
   const [foco, setFoco] = React.useState(false);
@@ -78,7 +86,7 @@ const CaptureBar = ({ data }) => {
     };
     const partes = [p.tipoL, p.mat, p.fechaL + (p.hora ? " " + p.hora : "")].filter(Boolean).join(" · ");
     setResult(r?.ok
-      ? { text: `${accion.type === "add_event" ? "En el Calendario" : "En Tareas"}: ${p.title} (${partes})`, done: [], confirm: [], deshacer }
+      ? { text: `${accion.type === "add_event" ? "En el Calendario" : "En Tareas"}: ${p.title} (${partes})`, done: [], confirm: [], deshacer, ir: destinoDe(accion, p) }
       : { text: r?.label || "No pude guardarlo.", done: [], confirm: [] });
   };
 
@@ -167,6 +175,7 @@ const CaptureBar = ({ data }) => {
           <div className="row between" style={{ gap: 10, alignItems: "flex-start" }}>
             <div className="capture-result-text">{result.text}</div>
             <div className="row" style={{ gap: 6, flex: "0 0 auto" }}>
+              {result.ir && onNav && <button type="button" className="an-chip boton fuerte" onClick={() => { if (result.ir.iso) { try { sessionStorage.setItem("sh_cal_ir", result.ir.iso); } catch {} } setResult(null); onNav(result.ir.sec); }} aria-label={`Ver en ${result.ir.l}`}>Ver ›</button>}
               {result.deshacer && <button type="button" className="an-chip boton" onClick={result.deshacer}>Deshacer</button>}
               <button type="button" className="an-chip boton" onClick={() => setResult(null)} aria-label="Cerrar"><Icon name="x" size={13} /></button>
             </div>

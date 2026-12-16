@@ -1,6 +1,6 @@
 /* Pruebas de la lógica del Inicio: `npm run test-inicio` */
 import assert from "node:assert/strict";
-import { columnas, aHora, hhmm, duracionTxt, armarDia, conHuecos, ahoraYSigue, sinHora, resumenDia, racha } from "../src/app/inicioLogic.js";
+import { columnas, aHora, hhmm, duracionTxt, armarDia, conHuecos, ahoraYSigue, sinHora, resumenDia, racha, huecosDelDia, avisoRacha } from "../src/app/inicioLogic.js";
 
 let n = 0;
 const prueba = (nombre, fn) => { fn(); n++; console.log("  ok", nombre); };
@@ -82,6 +82,26 @@ prueba("no repite la palabra entrega", () => {
 prueba("agenda: lo que se pisa va en columnas", () => {
   const c = columnas([{ id: "a", s: 9, e: 11 }, { id: "b", s: 10, e: 10.5 }, { id: "c", s: 10.5, e: 11.5 }, { id: "d", s: 14, e: 15 }]);
   assert.deepEqual(c.map((x) => [x.id, x.col, x.cols]), [["a", 0, 2], ["b", 1, 2], ["c", 1, 2], ["d", 0, 1]]);
+});
+
+prueba("planificar: libres de 00 a 24, juntando lo que se pisa", () => {
+  const h = huecosDelDia([{ s: 9, e: 11 }, { s: 10, e: 12 }, { s: 12, e: 12.1 }, { s: 20, e: 21.5 }]);
+  assert.deepEqual(h.map((x) => [x.s, x.e]), [[0, 9], [12.1, 20], [21.5, 24]]);
+  assert.deepEqual(huecosDelDia([]).map((x) => [x.s, x.e]), [[0, 24]]);
+});
+
+prueba("planificar: hoy, lo de antes de ahora queda pasado", () => {
+  const h = huecosDelDia([{ s: 9, e: 10 }], 14.5);
+  assert.deepEqual(h.map((x) => [x.s, x.e, x.pasado]), [[0, 9, true], [10, 14.5, true], [14.5, 24, false]]);
+  assert.deepEqual(huecosDelDia([], 23.9).map((x) => x.pasado), [true]);
+});
+
+prueba("aviso de racha: solo si hoy sumaste, y récord si supera las anteriores", () => {
+  const hechas = (...d) => d.map((c, i) => ({ id: "r" + i, done: true, completedAt: c }));
+  assert.equal(avisoRacha(hechas("2026-11-24", "2026-11-23"), iso), null);
+  assert.deepEqual(avisoRacha(hechas("2026-11-25", "2026-11-24"), iso), { dias: 2, record: false });
+  assert.deepEqual(avisoRacha(hechas("2026-11-25", "2026-11-24", "2026-11-23", "2026-11-10", "2026-11-09"), iso), { dias: 3, record: true });
+  assert.deepEqual(avisoRacha(hechas("2026-11-25", "2026-11-24", "2026-11-10", "2026-11-09", "2026-11-08"), iso), { dias: 2, record: false });
 });
 
 console.log(`\nInicio: ${n} pruebas OK`);

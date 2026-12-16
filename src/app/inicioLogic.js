@@ -25,6 +25,31 @@ export const duracionTxt = (horas) => {
   return r ? `${h} h ${r}` : `${h} h`;
 };
 
+/* PLANIFICAR: los libres del día entero (00 a 24) entre lo que ya tiene hora.
+   ocupado = [{ s, e }] en horas. Si es hoy, `ahora` = la hora actual: lo de
+   antes queda "pasado" y el libre que está corriendo arranca ahora.
+   Devuelve [{ s, e, pasado }], solo los de 15 min o más. */
+export const huecosDelDia = (ocupado, ahora = null) => {
+  const iv = (ocupado || []).filter((o) => o && o.s != null)
+    .map((o) => [Math.max(0, o.s), Math.min(24, Math.max(o.e ?? o.s, o.s))])
+    .filter(([s, e]) => e > s).sort((x, y) => x[0] - y[0]);
+  const juntos = [];
+  for (const [s, e] of iv) { const u = juntos[juntos.length - 1]; if (u && s <= u[1]) u[1] = Math.max(u[1], e); else juntos.push([s, e]); }
+  const libres = []; let t = 0;
+  for (const [s, e] of juntos) { if (s - t >= 0.25) libres.push([t, s]); t = Math.max(t, e); }
+  if (24 - t >= 0.25) libres.push([t, 24]);
+  const out = [];
+  for (const [s, e] of libres) {
+    if (ahora == null || s >= ahora) out.push({ s, e, pasado: false });
+    else if (e <= ahora) out.push({ s, e, pasado: true });
+    else {
+      if (ahora - s >= 0.25) out.push({ s, e: ahora, pasado: true });
+      if (e - ahora >= 0.25) out.push({ s: ahora, e, pasado: false });
+    }
+  }
+  return out;
+};
+
 export const CATEGORIAS = { clase: "Clase", estudio: "Estudio", tarea: "Tarea", entrega: "Entrega", parcial: "Parcial", personal: "Personal" };
 
 const categoria = (e) => {
@@ -120,6 +145,23 @@ export function racha(tareas, hoyIso) {
   let i = dias.has(hoyIso) ? 0 : 1, n = 0;
   while (dias.has(restarDia(hoyIso, i))) { n++; i++; }
   return n;
+}
+
+/* Aviso de racha: si hoy ya sumaste un día, y si eso es un récord
+   (más largo que cualquier racha anterior de 2 días o más). */
+export function avisoRacha(tareas, hoyIso) {
+  const dias = new Set(tareas.filter((t) => t.done && t.completedAt).map((t) => t.completedAt));
+  const n = racha(tareas, hoyIso);
+  if (!dias.has(hoyIso) || n < 2) return null;
+  const inicio = restarDia(hoyIso, n - 1);
+  let mejor = 0;
+  for (const d of dias) {
+    if (d >= inicio || dias.has(restarDia(d, 1))) continue; /* solo arranques de rachas viejas */
+    let largo = 1;
+    while (dias.has(restarDia(d, -largo)) && restarDia(d, -largo) < inicio) largo++;
+    mejor = Math.max(mejor, largo);
+  }
+  return { dias: n, record: mejor >= 2 && n > mejor };
 }
 
 /* Agenda: lo que se pisa va lado a lado. Devuelve cada cosa con `col` y `cols`. */

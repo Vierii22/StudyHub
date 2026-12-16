@@ -46,6 +46,8 @@ const sampleData = {
     { id: "tk6", t: "Estudiar recursión", dueDate: iso(today), subject: "s1", prio: "media", status: "pendiente", done: false, franja: Math.min(22, new Date().getHours() + 2.5) },
     { id: "tk7", t: "Hacer ejercicios de límites", dueDate: "", subject: "s1", prio: "media", status: "pendiente", done: false },
     { id: "tk4", t: "Repasar apuntes", due: "—", dueDate: "", desc: "", subject: null, prio: "media", status: "lista", done: true, completedAt: iso(today) },
+    { id: "tkR1", t: "Resumen unidad 1", dueDate: plusDays(-1), subject: "s1", prio: "media", status: "lista", done: true, completedAt: plusDays(-1) },
+    { id: "tkR2", t: "Ejercicios guía 2", dueDate: plusDays(-2), subject: "s1", prio: "media", status: "lista", done: true, completedAt: plusDays(-2) },
   ],
   missions: [],
   events: [
