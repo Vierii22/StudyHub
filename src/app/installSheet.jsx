@@ -60,7 +60,7 @@ const LinkCopiable = ({ link, os }) => {
   };
   return (
     <div className="inst-link">
-      <input ref={inputRef} readOnly value={link} onFocus={e => e.target.select()} aria-label="Link de StudyHub" />
+      <input ref={inputRef} readOnly value={link} onFocus={e => e.target.select()} aria-label="Link de FacuDeck" />
       <button type="button" onClick={copiar}><Icon name="copy" size={15} /> Copiar</button>
     </div>
   );
@@ -88,7 +88,7 @@ function InstallSheet({ onClose, context = "app" }) {
     ? "Después abrila desde el ícono y creá tu cuenta desde ahí."
     : "La primera vez que la abras desde el ícono, entrá con tu mail y contraseña.";
 
-  let titulo = "Instalá StudyHub";
+  let titulo = "Instalá FacuDeck";
   let bajada = null;
   let cuerpo = null;
   let acciones = null;
@@ -96,13 +96,13 @@ function InstallSheet({ onClose, context = "app" }) {
   switch (vista) {
     case "ok":
       titulo = "¡Listo, ya la tenés!";
-      bajada = "Buscá el ícono de StudyHub en tu pantalla de inicio. Puede tardar unos segundos en aparecer.";
+      bajada = "Buscá el ícono de FacuDeck en tu pantalla de inicio. Puede tardar unos segundos en aparecer.";
       acciones = <button type="button" className="btn btn-primary inst-cta" onClick={onClose}><Icon name="check" size={17} /> Listo</button>;
       break;
 
     case "installed":
       titulo = "Ya la tenés instalada";
-      bajada = "Estás usando StudyHub como app. No hace falta nada más.";
+      bajada = "Estás usando FacuDeck como app. No hace falta nada más.";
       acciones = <button type="button" className="btn btn-primary inst-cta" onClick={onClose}>Listo</button>;
       break;
 
@@ -110,7 +110,7 @@ function InstallSheet({ onClose, context = "app" }) {
       bajada = d.os === "desktop"
         ? "Queda como una app en tu compu, con su propia ventana."
         : "Queda en tu pantalla de inicio como cualquier app. Pesa casi nada y se actualiza sola.";
-      acciones = <button type="button" className="btn btn-primary inst-cta" onClick={instalar}><Icon name="download" size={18} /> Instalar StudyHub</button>;
+      acciones = <button type="button" className="btn btn-primary inst-cta" onClick={instalar}><Icon name="download" size={18} /> Instalar FacuDeck</button>;
       if (d.os === "desktop") cuerpo = <QRCelu />;
       break;
 
@@ -122,7 +122,7 @@ function InstallSheet({ onClose, context = "app" }) {
           <Pasos>
             <Paso n="1" icon="share" title={<>Tocá <b>Compartir</b></>} sub={<>El cuadrado con la flecha para arriba. Si no lo ves, tocá <G name="dotsH" /> primero.</>} />
             <Paso n="2" icon="plusSquare" title={<>Elegí <b>Agregar a pantalla de inicio</b></>} sub="Si no aparece, deslizá la lista para abajo." />
-            <Paso n="3" icon="check" title={<>Tocá <b>Agregar</b></>} sub="Y queda el ícono de StudyHub, como cualquier app." />
+            <Paso n="3" icon="check" title={<>Tocá <b>Agregar</b></>} sub="Y queda el ícono de FacuDeck, como cualquier app." />
           </Pasos>
           <Nota>{cuentaIOS}</Nota>
           <details className="inst-more">
@@ -197,7 +197,7 @@ function InstallSheet({ onClose, context = "app" }) {
             <Paso n="2" icon="download" title={<>Elegí <b>Instalar app</b></>} sub="Puede decir «Agregar a la pantalla principal»." />
             <Paso n="3" icon="check" title={<>Confirmá con <b>Instalar</b></>} />
           </Pasos>
-          <Nota>Si en el menú dice <b>Abrir StudyHub</b>, ya la tenés: buscala en tu pantalla de inicio.</Nota>
+          <Nota>Si en el menú dice <b>Abrir FacuDeck</b>, ya la tenés: buscala en tu pantalla de inicio.</Nota>
         </>
       );
       break;
@@ -235,7 +235,7 @@ function InstallSheet({ onClose, context = "app" }) {
         <>
           <Pasos>
             <Paso n="1" icon="download" title={<>Tocá el ícono de <b>instalar</b></>} sub="A la derecha de la barra de la dirección." />
-            <Paso n="2" icon="dotsV" title={<>O abrí el menú y buscá <b>Instalar StudyHub</b></>} />
+            <Paso n="2" icon="dotsV" title={<>O abrí el menú y buscá <b>Instalar FacuDeck</b></>} />
           </Pasos>
           <QRCelu />
         </>
@@ -269,7 +269,7 @@ function InstallSheet({ onClose, context = "app" }) {
         <div className="inst-app">
           <img src="/assets/icon-192.png" alt="" className="inst-app-icon" />
           <div>
-            <div className="inst-app-name">StudyHub</div>
+            <div className="inst-app-name">FacuDeck</div>
             <div className="inst-app-domain">{window.location.host.replace(/^www\./, "")}</div>
           </div>
         </div>

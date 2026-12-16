@@ -73,7 +73,7 @@ const Header = ({ profile, onNav, section, onMenu }) => {
       <button className="tb-burger" onClick={onMenu} aria-label="Abrir menú"><Icon name="menu" size={22} /></button>
       <div className="tb-brand" onClick={() => onNav("dashboard")}>
         <img src="/assets/icon.png" alt="" className="tb-logo" />
-        <span className="tb-word"><span className="w1">study</span><span className="w2">hub</span><span className="w3">.</span></span>
+        <span className="tb-word"><span className="w2">Facu</span><span className="w3">Deck</span></span>
       </div>
       <nav className="tb-nav">
         {TOPNAV.map(it => (
@@ -82,7 +82,7 @@ const Header = ({ profile, onNav, section, onMenu }) => {
       </nav>
       <div className="tb-right">
         {!inst.standalone && (
-          <button className="tb-install" onClick={install} title="Instalar StudyHub como app (celu o PC)">
+          <button className="tb-install" onClick={install} title="Instalar FacuDeck como app (celu o PC)">
             <Icon name="download" size={15} /> Instalar
           </button>
         )}
@@ -114,7 +114,7 @@ const MobileMenu = ({ open, section, onNav, onClose }) => {
   return (
     <div className="mobmenu" role="dialog" aria-modal="true">
       <div className="mobmenu-top">
-        <span className="mobmenu-logo">studyhub<span>.</span></span>
+        <span className="mobmenu-logo">Facu<span>Deck</span></span>
         <button className="mobmenu-x" onClick={onClose} aria-label="Cerrar menú"><Icon name="x" size={22} /></button>
       </div>
       <nav className="mobmenu-list">
@@ -125,7 +125,7 @@ const MobileMenu = ({ open, section, onNav, onClose }) => {
         ))}
       </nav>
       <div className="mobmenu-foot">
-        <button className="mobmenu-hubby" onClick={() => go("chat")}><Icon name="chat" size={20} /> Hablar con Hubby</button>
+        <button className="mobmenu-hubby" onClick={() => go("chat")}><Icon name="chat" size={20} /> Hablar con el asistente</button>
         {!inst.standalone && (
           <button className="mobmenu-install" onClick={install}><Icon name="download" size={18} /> Instalar la app</button>
         )}
@@ -277,9 +277,9 @@ const HubbyChatFab = ({ section, onNav }) => {
   };
 
   return (
-    <button className={`hubby-fab${usado ? "" : " expandido"}`} onClick={abrir} title="Hablar con Hubby" aria-label="Abrir chat con Hubby">
+    <button className={`hubby-fab${usado ? "" : " expandido"}`} onClick={abrir} title="Hablar con el asistente" aria-label="Abrir el chat del asistente">
       <Hubby pose="chat" size={usado ? 44 : 34} />
-      {!usado && <span className="hubby-fab-label">Hablar con Hubby</span>}
+      {!usado && <span className="hubby-fab-label">Hablar con el asistente</span>}
     </button>
   );
 };

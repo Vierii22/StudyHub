@@ -46,7 +46,7 @@ function LoadingScreen() {
   return (
     <div style={{ height: "100%", display: "grid", placeItems: "center", background: "var(--bg)" }}>
       <div style={{ textAlign: "center" }}>
-        <img src="assets/logo.png" alt="StudyHub" style={{ width: 64, height: 64, borderRadius: 18, boxShadow: "0 16px 40px -14px rgba(217,85,31,.5)", marginBottom: 20 }} />
+        <img src="assets/logo.png" alt="FacuDeck" style={{ width: 64, height: 64, borderRadius: 18, boxShadow: "0 16px 40px -14px rgba(217,85,31,.5)", marginBottom: 20 }} />
         <div className="mono" style={{ color: "var(--tx-3)", letterSpacing: ".2em" }}>CARGANDO…</div>
       </div>
     </div>
@@ -64,7 +64,7 @@ class AppErrorBoundary extends React.Component {
     return { error };
   }
   componentDidCatch(error, info) {
-    console.error("[StudyHub] Error capturado por boundary:", error, info);
+    console.error("[FacuDeck] Error capturado por boundary:", error, info);
   }
   render() {
     if (!this.state.error) return this.props.children;

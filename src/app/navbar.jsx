@@ -53,7 +53,7 @@ export function BottomNav({ section, onNav }) {
         })}
       </nav>
       {section !== "chat" && (
-        <button className="fd-hubby" onClick={() => onNav("chat")} aria-label="Hablar con Hubby" title="Hablar con Hubby">
+        <button className="fd-hubby" onClick={() => onNav("chat")} aria-label="Hablar con el asistente" title="Hablar con el asistente">
           <Hubby pose="chat" size={34} />
         </button>
       )}
@@ -84,7 +84,7 @@ export function SideNav({ section, openSubject, onNav, onOpenSubject }) {
     <aside className="fd-side" aria-label="Menú">
       <div className="fd-brand" onClick={() => onNav("dashboard")}>
         <img src="/assets/icon.png" alt="" width="26" height="26" />
-        <span className="tb-word"><span className="w1">study</span><span className="w2">hub</span><span className="w3">.</span></span>
+        <span className="tb-word"><span className="w2">Facu</span><span className="w3">Deck</span></span>
       </div>
       <nav className="fd-side-nav">
         {LADO.map((it) => {
@@ -116,7 +116,7 @@ export function SideNav({ section, openSubject, onNav, onOpenSubject }) {
       {!inst.standalone && <button className="fd-side-item" onClick={install}><Icon name="download" size={17} /><span>Descargar app</span></button>}
       <button className="fd-side-card" onClick={() => onNav("chat")}>
         <Hubby pose="chat" size={30} />
-        <span className="tx"><b>Hubby</b><small>Abrir chat</small></span>
+        <span className="tx"><b>Asistente</b><small>Abrir chat</small></span>
       </button>
       <button className={`fd-side-card${section === "config" ? " on" : ""}`} onClick={() => onNav("config")}>
         {p.photo ? <img src={p.photo} alt="" className="av" /> : <span className="av">{p.initial || (p.name ? p.name[0] : "?")}</span>}

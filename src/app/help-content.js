@@ -4,12 +4,12 @@
    actualizado cuando se agregue o cambie una función. */
 
 export const APP_GUIDE = `
-=== MANUAL DE STUDYHUB (qué existe, para qué sirve, qué se guarda ahí) ===
+=== MANUAL DE FACUDECK (qué existe, para qué sirve, qué se guarda ahí) ===
 
-MENÚ PRINCIPAL: Hoy · Calendario · Facultad · Tareas · Progreso · Ocio · Hubby (chat) · Configuración.
+MENÚ PRINCIPAL: Hoy · Calendario · Facultad · Tareas · Progreso · Ocio · Asistente (chat) · Configuración.
 
 ── HOY / INICIO (dashboard) ──
-Pantalla de inicio. De arriba hacia abajo: Hubby grande (se toca para abrir este chat), una frase que resume el día, el botón "Ordenar mi día" (abre Planificar) y el próximo parcial; el ANOTADOR (un renglón donde se escribe una nota en lenguaje natural, ej. "parcial de álgebra el 24 a las 18": la app la entiende SIN IA, muestra qué entendió antes de guardar, guarda con la flecha y deja "Deshacer"; solo las preguntas y pedidos como "¿cuándo es mi parcial?" o "armame un plan" te llegan a vos, Hubby, y esas acciones se revisan antes de guardar); lo que está pasando "AHORA"; "TU DÍA" (tarjetas con lo que tiene hora, los huecos libres y una línea de horas, más "Ver la semana"); y "Sin hora todavía" para planificar lo que falta.
+Pantalla de inicio. De arriba hacia abajo: el asistente grande (se toca para abrir este chat), una frase que resume el día, el botón "Ordenar mi día" (abre Planificar) y el próximo parcial; el ANOTADOR (un renglón donde se escribe una nota en lenguaje natural, ej. "parcial de álgebra el 24 a las 18": la app la entiende SIN IA, muestra qué entendió antes de guardar, guarda con la flecha y deja "Deshacer"; solo las preguntas y pedidos como "¿cuándo es mi parcial?" o "armame un plan" te llegan a vos, Hubby, y esas acciones se revisan antes de guardar); lo que está pasando "AHORA"; "TU DÍA" (tarjetas con lo que tiene hora, los huecos libres y una línea de horas, más "Ver la semana"); y "Sin hora todavía" para planificar lo que falta.
 No se guarda nada nuevo acá aparte de lo que se anota.
 
 ── ESTUDIAR / MODO PARCIAL ──
@@ -69,7 +69,7 @@ Perfil (nombre, foto, facultad, carrera, año), notificaciones push, cambiar con
 
 === CÓMO HACER TAREAS COMUNES (para cuando el usuario pregunta "cómo hago X") ===
 - Agregar materia: Facultad → "Nueva materia".
-- Agregar tarea o evento por escrito: el anotador del Inicio, o directamente hablándole a vos (Hubby).
+- Agregar tarea o evento por escrito: el anotador del Inicio, o directamente hablándole a vos (el asistente).
 - Ver cómo va una materia: Progreso.
 - Planificar el estudio semanal de UNA materia: esa materia → "Temario del parcial" → "Planificar la semana".
 - Organizar TODAS las tareas de la semana: Inicio → "Tu día" → "Ver la semana".

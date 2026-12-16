@@ -58,7 +58,7 @@ function parseICS(text) {
 
 function exportToICS(events) {
   const toD = (s) => (s || "").replace(/-/g, "");
-  let out = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//StudyHub//v3//ES","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+  let out = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//FacuDeck//v3//ES","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
   for (const ev of events) {
     const d = ev.date ? toD(ev.date) : "";
     if (!d) continue;
@@ -744,7 +744,7 @@ const Calendario = ({ onOpenSubjectPlanner }) => {
   const doExport = () => {
     const blob = new Blob([exportToICS(events)], { type: "text/calendar" });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "studyhub-eventos.ics"; a.click();
+    a.href = URL.createObjectURL(blob); a.download = "facudeck-eventos.ics"; a.click();
     toast("Calendario exportado ✓");
   };
 

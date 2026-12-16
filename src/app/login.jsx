@@ -77,7 +77,7 @@ const TiltCard = ({ children, style }) => {
 };
 
 const AuthLogo = () => (
-  <img src="/assets/icon.png" alt="studyhub." className="auth-logo" />
+  <img src="/assets/icon.png" alt="FacuDeck" className="auth-logo" />
 );
 
 const Login = ({ onEnter, onRegister }) => {
@@ -104,7 +104,7 @@ const Login = ({ onEnter, onRegister }) => {
   const handleRegister = async () => {
     if (!email || !password) { setError("Completá email y contraseña."); return; }
     if (password !== confirm) { setError("Las contraseñas no coinciden."); return; }
-    const flojas = ["12345678", "contraseña", "password", "qwertyui", "studyhub", "11111111", "123456789"];
+    const flojas = ["12345678", "contraseña", "password", "qwertyui", "studyhub", "facudeck", "11111111", "123456789"];
     if (password.length < 8) { setError("La contraseña debe tener al menos 8 caracteres."); return; }
     if (!/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) { setError("Usá al menos una letra y un número."); return; }
     if (flojas.some(f => password.toLowerCase().includes(f))) { setError("Esa contraseña es muy fácil de adivinar. Probá otra."); return; }
@@ -123,7 +123,7 @@ const Login = ({ onEnter, onRegister }) => {
       <div className="auth-wrap">
         <TiltCard style={{ width: "min(420px, calc(100vw - 48px))", padding: "40px 38px", textAlign: "center" }}>
           <AuthLogo />
-          <div className="auth-wordmark"><span className="w1">study</span><span className="w2">hub</span><span className="w3">.</span></div>
+          <div className="auth-wordmark"><span className="w2">Facu</span><span className="w3">Deck</span></div>
           <div className="mono" style={{ marginTop: 12, marginBottom: 28 }}>
             {mode === "login" ? "Bienvenido de vuelta" : "Creá tu cuenta gratis"}
           </div>

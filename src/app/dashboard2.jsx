@@ -38,7 +38,7 @@ const InstallReminder = ({ fallback = null }) => {
         <div className="bot-reminder" onClick={abrir}>
           <Hubby pose="saluda" size={42} className="bot-reminder-hubby" />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="bot-reminder-title">Instalá StudyHub en tu celu</div>
+            <div className="bot-reminder-title">Instalá FacuDeck en tu celu</div>
             <div className="bot-reminder-sub">{inst.device.os === "ios" ? "Queda como app y te pueden llegar los avisos." : "Un toque y queda en tu pantalla de inicio."}</div>
           </div>
           <span className="bot-reminder-cta">Instalar</span>

@@ -87,7 +87,7 @@ const ChatIA = () => {
 
   return (
     <div className="page page-wide chat-page" style={{ height: "100%", display: "flex", flexDirection: "column", paddingBottom: 32 }}>
-      <PageHead title="Hubby" meta="Tu organizador: te ayudo a usar la app y a organizarte con tus datos." />
+      <PageHead title="Asistente" meta="Tu organizador: te ayudo a usar la app y a organizarte con tus datos." />
       <div className="card card-flush chat-shell" style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
         <div className="chat-sugg" style={{ display: "flex", gap: 10, padding: 16, borderBottom: "1px solid var(--line)", flexWrap: "wrap" }}>
           {SUGGESTIONS.map(([ic, l]) => (
@@ -102,7 +102,7 @@ const ChatIA = () => {
             <div style={{ margin: "auto", width: "100%", maxWidth: 440 }}>
               <div style={{ textAlign: "center" }}>
                 <Hubby pose="saluda" size={92} className="hubby-float" style={{ margin: "0 auto" }} />
-                <div className="h3" style={{ marginTop: 6 }}>¡Hola! Soy Hubby</div>
+                <div className="h3" style={{ marginTop: 6 }}>¡Hola! Soy tu asistente</div>
                 <div className="small" style={{ marginTop: 6, marginBottom: 18 }}>Tu organizador dentro de la app. Te doy una mano con dos cosas:</div>
               </div>
               <div style={{ display: "grid", gap: 10 }}>

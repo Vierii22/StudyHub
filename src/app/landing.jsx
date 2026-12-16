@@ -112,11 +112,11 @@ function Landing({ onStart }) {
       {/* contenido central */}
       <div className="landing-center">
         <div className="landing-logo-wrap">
-          <img src="/assets/icon.png" alt="studyhub." className="landing-logo" />
+          <img src="/assets/icon.png" alt="FacuDeck" className="landing-logo" />
         </div>
 
         <h1 className="landing-title">
-          study<span className="landing-accent">hub</span><span className="landing-dot">.</span>
+          Facu<span className="landing-accent">Deck</span>
         </h1>
         <p className="landing-sub">
           Tu centro de estudio para la facultad.<br />

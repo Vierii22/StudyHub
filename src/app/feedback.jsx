@@ -78,7 +78,7 @@ const FeedbackWidget = ({ section }) => {
           <div className="icon-btn" style={{ width: 32, height: 32 }} onClick={() => setOpen(false)}><Icon name="x" size={16} /></div>
         </div>
         <div className="small" style={{ marginBottom: 22, textWrap: "pretty" }}>
-          Contanos qué te gustaría ver en StudyHub, reportá un bug o dejanos cualquier sugerencia.
+          Contanos qué te gustaría ver en FacuDeck, reportá un bug o dejanos cualquier sugerencia.
         </div>
 
         <div className="mono" style={{ marginBottom: 11 }}>¿Qué tipo de mensaje es?</div>

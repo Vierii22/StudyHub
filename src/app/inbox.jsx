@@ -76,7 +76,7 @@ const MicBloqueado = ({ onCerrar }) => {
       <ol>
         {(instalada ? PASOS_INSTALADA : PASOS_NAVEGADOR).map((p, i) => <li key={i}>{p}</li>)}
       </ol>
-      {instalada && <div className="inbox-mic-help-alt">Si no ves esa opción, buscá el ícono de StudyHub en el menú inicio → click derecho → "Configuración de la aplicación".</div>}
+      {instalada && <div className="inbox-mic-help-alt">Si no ves esa opción, buscá el ícono de FacuDeck en el menú inicio → click derecho → "Configuración de la aplicación".</div>}
       <div className="inbox-mic-help-alt">
         ¿Ya hiciste eso y sigue sin andar? El bloqueo puede estar en Chrome mismo, aparte de Windows. Abrí una pestaña normal y pegá:
       </div>

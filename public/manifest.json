@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "StudyHub",
-  "short_name": "StudyHub",
+  "name": "FacuDeck",
+  "short_name": "FacuDeck",
   "description": "Organizá la facultad: materias, parciales, tareas y tu día planeado hora por hora, con avisos y ayuda de IA.",
   "start_url": "/",
   "scope": "/",
@@ -15,8 +15,8 @@
   "theme_color": "#E6DFD3",
   "shortcuts": [
     {
-      "name": "Hablar con Hubby",
-      "short_name": "Hubby",
+      "name": "Hablar con el asistente",
+      "short_name": "Asistente",
       "description": "Abrir el chat con la IA",
       "url": "/?section=chat",
       "icons": [

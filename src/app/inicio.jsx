@@ -194,11 +194,11 @@ const Inicio = ({ data, set, onNav, onOpenSubject, onMenu, avisos, bandeja, comp
               {p.photo ? <img src={p.photo} alt="" /> : (p.initial || (p.name ? p.name[0] : "?"))}
             </button>
           )}
-          <span className="ini-marca">studyhub<b>.</b></span>
+          <span className="ini-marca">Facu<b>Deck</b></span>
           <span className="ini-fecha">{fecha}</span>
           <h1 className="ini-saludo">{saludoDe(ahora)}{p.name ? `, ${p.name}` : ""}</h1>
 
-          <button type="button" className="ini-hubby" onClick={hablar} aria-label="Hablar con Hubby">
+          <button type="button" className="ini-hubby" onClick={hablar} aria-label="Hablar con el asistente">
             <span className="halo" /><span className="halo dos" />
             {globo && <span className="globo">¡Tocame y hablame!</span>}
             <span className="respira"><HubbyOrb pose={ahora >= 23 || ahora < 6 ? "duerme" : "idle"} size={176} /></span>

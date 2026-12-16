@@ -6,6 +6,7 @@ import { useStore, uid, toast, deriveCourseStatus, deriveEstado } from './store.
 import { Btn, Modal, Field, Seg, PageHead } from './ui.jsx';
 import { planAModelo, planesOfrecibles, norm } from './planes.js';
 import { CarreraResumen } from './carreraResumen.jsx';
+import { supabase } from '../supabase.js';
 
 /* estado de una materia de Facultad → estado base del plan */
 const estadoToBase = (e) => (e === "aprobada" || e === "promocionada") ? "aprobada" : e === "regular" ? "regularizada" : e === "cursando" ? "cursando" : "no_cursada";
@@ -204,6 +205,44 @@ const BulkAddModal = ({ onClose, onAdd }) => {
   );
 };
 
+/* ---------- avisar un error del plan: el alumno lo corrige en su mapa y a nosotros
+   nos llega para revisar el plan oficial (va a la tabla feedback, sección "plan") ---------- */
+const AvisoPlanModal = ({ carrera, onClose }) => {
+  const [text, setText] = React.useState("");
+  const [enviando, setEnviando] = React.useState(false);
+  const enviar = async () => {
+    if (!text.trim()) return toast("Contanos qué está mal");
+    setEnviando(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const nombre = carrera ? `${carrera.sigla || ""} ${carrera.carrera || ""} ${carrera.plan ? "(plan " + carrera.plan + ")" : ""}`.trim() : "plan armado a mano";
+      const { error } = await supabase.from("feedback").insert({
+        type: "sugerencia", section: "plan-correlativas", message: `[Plan: ${nombre}] ${text.trim()}`,
+        user_id: session?.user?.id ?? null, created_at: new Date().toISOString(),
+      });
+      if (error) throw error;
+      toast("¡Gracias! Lo revisamos y corregimos el plan.");
+      onClose();
+    } catch (e) { toast("No se pudo enviar. Probá de nuevo."); }
+    setEnviando(false);
+  };
+  return (
+    <Modal title="¿Algo está mal en tu plan?" icon="flag" onClose={onClose}
+      footer={<><span className="link" style={{ color: "var(--tx-3)", cursor: "pointer" }} onClick={onClose}>Cancelar</span><Btn variant="primary" onClick={enviar} disabled={enviando}>{enviando ? "Enviando…" : "Enviar"}</Btn></>}>
+      <div style={{ display: "grid", gap: 14 }}>
+        <div className="small" style={{ color: "var(--tx-2)", lineHeight: 1.55 }}>
+          Vos ya lo podés arreglar en tu mapa: tocá la materia y cambiale las correlativas. Si el error es del plan de tu carrera, contanos y lo corregimos para todos.
+        </div>
+        <Field label="Qué está mal">
+          <textarea className="input" rows={6} value={text} onChange={e => setText(e.target.value)} maxLength={1500}
+            placeholder={"Ej: Para cursar Física II no hace falta Análisis I, alcanza con Álgebra regularizada."}
+            style={{ resize: "vertical", fontFamily: "var(--font-body)", lineHeight: 1.6 }} />
+        </Field>
+      </div>
+    </Modal>
+  );
+};
+
 /* ---------- pantalla principal ---------- */
 /* ---------- elegir carrera (planes de public/planes) ---------- */
 const CarreraModal = ({ tiene, onClose, onPick }) => {
@@ -244,6 +283,7 @@ const Correlatividades = () => {
   const [bulkOpen, setBulkOpen] = React.useState(false);
   const [linking, setLinking] = React.useState(null); /* { id, kind: 'cursar'|'final' } */
   const [carreraOpen, setCarreraOpen] = React.useState(false);
+  const [avisoOpen, setAvisoOpen] = React.useState(false);
   /* ojo: el store muta data.plan.subjects in-place (misma referencia),
      por eso NO se memoiza en base a `subjects` — un useMemo con esa
      dependencia queda stale después de agregar/editar una materia. */
@@ -348,6 +388,7 @@ const Correlatividades = () => {
         <Btn variant="secondary" icon="layers" onClick={() => setCarreraOpen(true)}>Mi carrera</Btn>
         <Btn variant="secondary" icon="layers" onClick={importFromFacultad}>Traer de Facultad</Btn>
         <Btn variant="secondary" icon="plus" onClick={() => setBulkOpen(true)}>Cargar varias</Btn>
+        <Btn variant="secondary" icon="flag" onClick={() => setAvisoOpen(true)}>Avisar un error</Btn>
         <Btn variant="primary" icon="plus" onClick={() => setModal("new")}>Nueva materia</Btn>
       </PageHead>
 
@@ -414,6 +455,7 @@ const Correlatividades = () => {
           onLink={(id) => { setModal(null); setLinking({ id, kind: "cursar" }); }}
         />
       )}
+      {avisoOpen && <AvisoPlanModal carrera={data.plan?.carrera} onClose={() => setAvisoOpen(false)} />}
       {carreraOpen && <CarreraModal tiene={subjects.length} onClose={() => setCarreraOpen(false)} onPick={cargarCarrera} />}
       {bulkOpen && <BulkAddModal onClose={() => setBulkOpen(false)} onAdd={addBulk} />}
     </div>

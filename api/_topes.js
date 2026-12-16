@@ -62,7 +62,7 @@ async function chequearTope(userId, tipoPedido, env = process.env, fetchFn = fet
   catch (e) { console.error('topes: no pude contar el uso', e.message); return { ok: true, sinBase: true }; }
   if (r && r.ok) return { ok: true, usos: r.usos, max: d.max, plan, tipo: d.tipo };
   if (r && r.motivo === 'tope_global') return { ok: false, status: 503, motivo: 'tope_global', plan, error: 'La IA llegó a su límite de este mes. Vuelve el 1°. Todo lo demás de la app sigue andando.' };
-  return { ok: false, status: 429, motivo: 'tope_usuario', plan, usos: r && r.usos, max: d.max, error: plan === 'gratis' ? `Usaste tus ${d.max} consultas a Hubby de este mes. Se renuevan el 1°, o pasate a Pro.` : 'Llegaste al máximo de este mes.' };
+  return { ok: false, status: 429, motivo: 'tope_usuario', plan, usos: r && r.usos, max: d.max, error: plan === 'gratis' ? `Usaste tus ${d.max} consultas al asistente de este mes. Se renuevan el 1°, o pasate a Pro.` : 'Llegaste al máximo de este mes.' };
 }
 
 module.exports = { chequearTope, decidir, reglas, TIPOS };

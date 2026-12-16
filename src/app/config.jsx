@@ -45,7 +45,7 @@ const InstallPWA = () => {
   if (inst.standalone) return (
     <div className="card card-2" style={{ marginTop: 16, textAlign: "center", padding: "18px 22px" }}>
       <div style={{ color: "var(--green)", marginBottom: 6 }}><Icon name="check" size={22} /></div>
-      <div style={{ fontWeight: 600, fontSize: 14 }}>StudyHub instalada</div>
+      <div style={{ fontWeight: 600, fontSize: 14 }}>FacuDeck instalada</div>
       <div className="small" style={{ marginTop: 4 }}>Podés abrirla desde el escritorio o el dock de tu dispositivo.</div>
     </div>
   );
@@ -302,7 +302,7 @@ const ConfigSection = ({ onLogout, initialTab, onNav }) => {
             <div className="row" style={{ gap: 14, alignItems: "center" }}>
               <img src="/assets/icon.png" alt="" className="tb-logo" style={{ width: 40, height: 40, borderRadius: 11 }} />
               <div>
-                <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 20 }}><span style={{ color: "var(--tx-2)", fontWeight: 500 }}>study</span>hub<span style={{ color: "var(--org)" }}>.</span></div>
+                <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 20 }}>Facu<span style={{ color: "var(--org)" }}>Deck</span><span style={{ color: "var(--org)" }}>.</span></div>
                 <div className="small" style={{ marginTop: 4, maxWidth: 420, textWrap: "pretty" }}>
                   Tu facultad, calendario, notas y progreso — todo en un solo lugar, con tu asistente.
                 </div>

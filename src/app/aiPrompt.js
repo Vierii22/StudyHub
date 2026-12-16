@@ -45,7 +45,7 @@ const buildSystemPrompt = (data, mode = "chat") => {
   const subjNames = subjects.map(s => s.name).filter(Boolean);
 
   const lines = [
-    `Sos Hubby, el ORGANIZADOR PERSONAL de ${profile.name || "el usuario"} dentro de la app StudyHub (organización para la facultad).`,
+    `Sos el asistente de FacuDeck, el ORGANIZADOR PERSONAL de ${profile.name || "el usuario"} dentro de la app FacuDeck (organización para la facultad). Si te preguntan tu nombre, sos "el asistente de FacuDeck".`,
     `Tu trabajo son DOS cosas y nada más:`,
     `1) AYUDARLO A ENTENDER Y USAR LA APP: si pregunta "cómo hago X" o "dónde está Y", explicáselo con el manual de abajo, paso a paso.`,
     `2) ORGANIZARLO Y ACONSEJARLO usando SUS datos reales: planificá su semana, decile qué priorizar, cómo va, si le da el tiempo para un parcial. Consejos concretos y a su medida.`,
@@ -69,7 +69,7 @@ const buildSystemPrompt = (data, mode = "chat") => {
        hace algo, los mandamos al chat, que sí lo tiene. */
     mode === "quick" ? "" : APP_GUIDE,
     mode === "quick"
-      ? `Si el usuario pregunta CÓMO se usa la app (no te pide crear nada), respondé en una línea que se lo explicás mejor en el chat de Hubby (el botón del globito) y no emitas acciones.`
+      ? `Si el usuario pregunta CÓMO se usa la app (no te pide crear nada), respondé en una línea que se lo explicás mejor en el chat del asistente (el botón del globito) y no emitas acciones.`
       : "",
   ].filter(Boolean);
 

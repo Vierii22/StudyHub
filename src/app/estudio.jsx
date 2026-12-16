@@ -206,30 +206,73 @@ const Temario = ({ subject, cambiar }) => {
   );
 };
 
-/* ---------- concentrarme: pomodoro 25/5 (o 50/10) que suma a "tu semana" ---------- */
+/* ---------- concentrarme: pomodoro 25/5 (o 50/10) que suma a "tu semana" ----------
+   No hace falta dejar la pantalla prendida: el reloj se guarda con la hora de fin
+   (si salís o bloqueás el celu, al volver sigue donde iba) y, con permiso, queda
+   una notificación con la hora en que termina. Al terminar avisa con otra. */
 const MODOS = [[25, 5], [50, 10]];
-const Foco = ({ minutosSemana, onSumar }) => {
-  const [modo, setModo] = React.useState(0);
-  const [fase, setFase] = React.useState(null); /* { tipo: "foco" | "pausa", desde, hasta } */
+const TAG_FOCO = "facudeck-foco";
+const swListo = () => Promise.race([navigator.serviceWorker?.ready, new Promise((r) => setTimeout(() => r(null), 1500))]);
+const avisarFoco = async (title, body, extra = {}) => {
+  try {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const reg = await swListo();
+    if (!reg) return;
+    await reg.showNotification(title, { body, tag: TAG_FOCO, icon: "/assets/icon-192.png", badge: "/assets/icon-192.png", data: { url: location.pathname + location.search }, ...extra });
+  } catch {}
+};
+const sacarAvisoFoco = async () => {
+  try { const reg = await swListo(); if (reg) (await reg.getNotifications({ tag: TAG_FOCO })).forEach((n) => n.close()); } catch {}
+};
+const horaFin = (ms) => new Date(ms).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false });
+const claveFoco = (id) => `sh_foco_${id || "general"}`;
+const leerFoco = (id) => { try { const f = JSON.parse(localStorage.getItem(claveFoco(id)) || "null"); return f && f.hasta ? f : null; } catch { return null; } };
+
+const Foco = ({ minutosSemana, onSumar, clave, materia }) => {
+  const [modo, setModo] = React.useState(() => leerFoco(clave)?.modo || 0);
+  const [fase, setFase] = React.useState(() => { const f = leerFoco(clave); return f && f.tipo === "pausa" && f.hasta < Date.now() - 60000 ? null : f; }); /* { tipo: "foco" | "pausa", desde, hasta, modo } */
   const [ahora, setAhora] = React.useState(Date.now());
+  const [permiso, setPermiso] = React.useState(() => ("Notification" in window ? Notification.permission : "nada"));
+  React.useEffect(() => {
+    try { if (fase) localStorage.setItem(claveFoco(clave), JSON.stringify({ ...fase, modo })); else localStorage.removeItem(claveFoco(clave)); } catch {}
+  }, [fase, modo, clave]);
   React.useEffect(() => {
     if (!fase) return;
     const iv = setInterval(() => setAhora(Date.now()), 500);
-    return () => clearInterval(iv);
+    /* al volver a la app (después de bloquear el celu) se pone al día enseguida */
+    const vis = () => { if (!document.hidden) setAhora(Date.now()); };
+    document.addEventListener("visibilitychange", vis);
+    return () => { clearInterval(iv); document.removeEventListener("visibilitychange", vis); };
   }, [fase]);
   const resta = fase ? Math.max(0, Math.round((fase.hasta - ahora) / 1000)) : 0;
   React.useEffect(() => {
     if (!fase || resta > 0) return;
     try { navigator.vibrate?.(300); } catch {}
+    const ya = Date.now();
     if (fase.tipo === "foco") {
       onSumar(MODOS[modo][0]);
-      setFase({ tipo: "pausa", desde: Date.now(), hasta: Date.now() + MODOS[modo][1] * 60000 });
+      /* el descanso arranca cuando terminó el bloque, aunque vuelvas más tarde */
+      const hasta = fase.hasta + MODOS[modo][1] * 60000;
+      if (hasta <= ya) { setFase(null); sacarAvisoFoco(); toast(`Sumaste ${MODOS[modo][0]} min de estudio`); return; }
+      setFase({ tipo: "pausa", desde: fase.hasta, hasta });
       toast("¡Bien! Tomate un descanso");
-    } else { setFase(null); toast("Terminó el descanso"); }
+      avisarFoco("¡Bien! Tomate un descanso", `Terminaste ${MODOS[modo][0]} min. Volvé a las ${horaFin(hasta)}.`, { renotify: true, vibrate: [200, 100, 200] });
+    } else {
+      setFase(null); toast("Terminó el descanso");
+      avisarFoco("Terminó el descanso", "Cuando quieras, arrancá otro bloque.", { renotify: true, vibrate: [200, 100, 200] });
+    }
   }, [resta, fase]);
+  const empezar = async () => {
+    const hasta = Date.now() + MODOS[modo][0] * 60000;
+    setFase({ tipo: "foco", desde: Date.now(), hasta });
+    let p = permiso;
+    if (p === "default") { try { p = await Notification.requestPermission(); } catch {} setPermiso(p); }
+    avisarFoco(materia ? `Concentrado · ${materia}` : "Concentrado", `Termina a las ${horaFin(hasta)}. Podés bloquear el celu.`, { silent: true, requireInteraction: true });
+  };
   const cortar = () => {
     if (fase?.tipo === "foco") { const min = Math.floor((Date.now() - fase.desde) / 60000); if (min >= 1) onSumar(min); }
     setFase(null);
+    sacarAvisoFoco();
   };
   const mm = String(Math.floor(resta / 60)).padStart(2, "0"), ss = String(resta % 60).padStart(2, "0");
   return (
@@ -248,9 +291,15 @@ const Foco = ({ minutosSemana, onSumar }) => {
           <button type="button" className="es-btn claro" onClick={cortar}>{fase.tipo === "foco" ? "Cortar" : "Saltar descanso"}</button>
         </div>
       ) : (
-        <button type="button" className="es-btn ancho" onClick={() => setFase({ tipo: "foco", desde: Date.now(), hasta: Date.now() + MODOS[modo][0] * 60000 })}>Empezar {MODOS[modo][0]} min</button>
+        <button type="button" className="es-btn ancho" onClick={empezar}>Empezar {MODOS[modo][0]} min</button>
       )}
-      {fase && <small className="es-foco-nota">Dejá esta pantalla abierta mientras estudiás.</small>}
+      {fase && (
+        <small className="es-foco-nota">
+          {permiso === "granted"
+            ? `Termina a las ${horaFin(fase.hasta)}. Podés bloquear el celu: te aviso con una notificación.`
+            : `Termina a las ${horaFin(fase.hasta)}. Podés salir o bloquear el celu: al volver sigue donde iba. Activá las notificaciones para que te avise.`}
+        </small>
+      )}
     </div>
   );
 };
@@ -333,7 +382,7 @@ const Estudio = ({ subjectId, onCerrar, onPlanificar }) => {
             )}
             {!parcial && <p className="es-sub">No hay parcial con fecha. Cargalo en “Parciales y TPs” y te muestro la cuenta regresiva.</p>}
 
-            <Foco minutosSemana={minutosSemana} onSumar={sumarMinutos} />
+            <Foco minutosSemana={minutosSemana} onSumar={sumarMinutos} clave={subjectId} materia={subject?.name} />
 
             {hayGuardada && <button type="button" className="es-btn claro ancho" onClick={() => setVista({ v: "sesion", n: uid(), s: guardada })}>Seguí donde quedaste ({guardada.i} hechas)</button>}
             {tarjetas.length > 0 && (

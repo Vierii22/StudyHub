@@ -79,7 +79,7 @@ module.exports = async function handler(req, res) {
       try {
         let payload;
         if (!avisoReal) {
-          payload = JSON.stringify({ title: '🔔 StudyHub', body: 'Notificación de prueba — si ves esto, ¡funciona! 🎉', url: '/?section=dashboard' });
+          payload = JSON.stringify({ title: '🔔 FacuDeck', body: 'Notificación de prueba — si ves esto, ¡funciona! 🎉', url: '/?section=dashboard' });
         } else {
           const { data: filas } = await supabase
             .from('app_data').select('key, value')

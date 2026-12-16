@@ -146,7 +146,7 @@ const CaptureBar = ({ data, onNav }) => {
             aria-label="Anotar algo"
             enterKeyHint="done"
           />
-          <button type="submit" className="an-send" aria-label={pregunta ? "Preguntarle a Hubby" : "Guardar"} disabled={!text.trim() || busy}>
+          <button type="submit" className="an-send" aria-label={pregunta ? "Preguntarle al asistente" : "Guardar"} disabled={!text.trim() || busy}>
             <Icon name="arrowUp" size={16} />
           </button>
         </form>

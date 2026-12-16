@@ -10,7 +10,7 @@ import { useStore } from './store.jsx';
    window "sh:open-tutorial".
    ============================================================ */
 const STEPS = [
-  { pose: "saluda",   icon: null,       title: "¡Hola! Soy Hubby",      body: "Te muestro StudyHub en un minuto. Podés saltarte esto cuando quieras y verlo de nuevo desde Configuración." },
+  { pose: "saluda",   icon: null,       title: "¡Hola! Soy tu asistente",      body: "Te muestro FacuDeck en un minuto. Podés saltarte esto cuando quieras y verlo de nuevo desde Configuración." },
   { pose: "idea",     icon: "home",     title: "Inicio",                body: "Escribí cualquier cosa en el anotador (“parcial de álgebra el 24”) y se guarda solo donde va. Abajo tenés tu día con los huecos libres." },
   { pose: "vamos",    icon: "calendar", title: "Calendario",            body: "Semana, mes y año. Arrastrá eventos entre días, tocá un día para ver todo, y destacá los parciales importantes." },
   { pose: "pensando", icon: "layers",   title: "Facultad",              body: "Tus materias: temario dividido en unidades, archivos, aula virtual y “Planificar la semana” arrastrando los temas." },

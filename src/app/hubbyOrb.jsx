@@ -56,7 +56,7 @@ const HubbyOrb = ({ pose = "idle", size = 72, className = "", style, quieto = fa
   );
 
   return (
-    <span ref={ref} className={`hb hubby ${className}`} style={{ width: size, height: size, ...style }} role="img" aria-label="Hubby">
+    <span ref={ref} className={`hb hubby ${className}`} style={{ width: size, height: size, ...style }} role="img" aria-label="Asistente">
       <span className={`hb-float${mood === 'festeja' ? ' salta' : ''}`}>
         <span className={`hb-glow${mood === 'habla' ? ' habla' : ''}`} style={{ animationDuration: mood === 'habla' ? `${giroSpin}s, 1.6s` : `${giroSpin}s`, opacity: duerme ? 0.45 : 1 }} />
         <span className="hb-shine" />

@@ -17,7 +17,7 @@ const SECTION_ITEMS = [
   { type: "section", id: "correlatividades", label: "Correlativas — qué podés cursar", icon: "space" },
   { type: "section", id: "ayuda",      label: "Ayuda",                   icon: "info" },
   { type: "section", id: "ocio",       label: "Ocio — Pelis, series y juegos", icon: "film" },
-  { type: "section", id: "chat",       label: "Hubby — Chat IA",        icon: "chat" },
+  { type: "section", id: "chat",       label: "Asistente — Chat IA",        icon: "chat" },
   { type: "section", id: "config",     label: "Configuración",          icon: "gear" },
 ];
 

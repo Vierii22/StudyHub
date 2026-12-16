@@ -1,4 +1,4 @@
-const CACHE = 'studyhub-v8-planear';
+const CACHE = 'facudeck-v9';
 
 const PRECACHE = [
   '/',
@@ -61,8 +61,8 @@ self.addEventListener('fetch', e => {
 // ── notificaciones push (reemplaza al bot de Telegram para los avisos) ──
 self.addEventListener('push', e => {
   let data = {};
-  try { data = e.data ? e.data.json() : {}; } catch { data = { title: 'StudyHub', body: e.data ? e.data.text() : '' }; }
-  const title = data.title || 'StudyHub';
+  try { data = e.data ? e.data.json() : {}; } catch { data = { title: 'FacuDeck', body: e.data ? e.data.text() : '' }; }
+  const title = data.title || 'FacuDeck';
   const options = {
     body: data.body || '',
     icon: '/assets/icon-192.png',

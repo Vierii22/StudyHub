@@ -9,7 +9,7 @@ import { PageHead } from './ui.jsx';
    ============================================================ */
 const PREGUNTAS = [
   ["¿Cómo anoto algo rápido?", "En el Inicio, escribí en el anotador, por ejemplo “TP de álgebra mañana” o “parcial de física el 24 a las 18”. La app entiende la materia, el día y la hora, te muestra qué entendió y lo guarda con la flecha. Si te equivocaste, tocá “Deshacer”."],
-  ["¿Qué hace Hubby?", "Es el asistente con IA: te explica cómo usar la app y te ayuda a organizarte. Antes de cambiar algo te lo muestra para que lo apruebes. Como toda IA, puede equivocarse: revisá lo que importa."],
+  ["¿Qué hace el asistente?", "Es el asistente con IA: te explica cómo usar la app y te ayuda a organizarte. Antes de cambiar algo te lo muestra para que lo apruebes. Como toda IA, puede equivocarse: revisá lo que importa."],
   ["¿Cómo sé si llego a promocionar?", "Cargá tus notas en Progreso y fijate el esquema de cada materia (cuántos parciales y con cuánto se promociona). La app calcula qué nota te falta."],
   ["¿Cómo cargo mi carrera?", "En Correlativas, botón “Mi carrera”. Si tu plan todavía no está, podés cargar las materias y sus correlativas a mano."],
   ["¿Cómo la instalo en el celu?", "En el menú, “Instalar la app”. En Android se instala con un toque; en iPhone te muestra los pasos desde Safari. Los avisos solo llegan con la app instalada."],
