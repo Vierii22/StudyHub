@@ -1,207 +1,56 @@
 import React from 'react';
-
+import '../progreso.css';
 import { Icon } from './icons.jsx';
-import { useStore, toast, DEFAULT_EVAL, PASSING, subjectPromedio, deriveEstado, isSubjectDone } from './store.jsx';
-import { PromoResumen } from './promo.jsx';
-import { Modal, Field, Seg, Toggle, Hubby } from './ui.jsx';
+import { useStore, toast, DEFAULT_EVAL, PASSING, subjectPromedio, deriveEstado, isSubjectDone, todayLocal } from './store.jsx';
+import { condicionPromo, resumenPromo } from './notasLogic.js';
+import { Hubby } from './ui.jsx';
 
 /* ============================================================
-   NOTAS DEL CUATRIMESTRE (DESIGN.md punto 8)
-   Una tarjeta por materia con su recorrido de evaluación,
-   estado derivado, y animaciones al aprobar/promocionar.
+   PROGRESO — igual al boceto:
+   · celu: diseno/Pantalla Progreso Hub.dc.html (¿llegás a promocionar?
+     grande, una fila por materia, notas y condición con su configuración,
+     avance del temario).
+   · PC: diseno/PC Progreso.dc.html (4 números arriba, notas en grilla,
+     temario por materia y horas de estudio de la semana).
+   La cuenta de la condición vive en notasLogic.js (npm run test-condicion).
    ============================================================ */
 
-const ESTADO_META = {
-  cursando:     { label: "Cursando",            color: "var(--tx-2)",    bg: "var(--off)" },
-  regular:      { label: "Regular · falta final", color: "var(--org-deep)", bg: "var(--org-bg)" },
-  recuperar:    { label: "A recuperar",         color: "var(--org-deep)", bg: "var(--org-bg)" },
-  aprobada:     { label: "Aprobada",            color: "#2f5e10",        bg: "var(--green-bg)" },
-  promocionada: { label: "Promocionada",        color: "#2f5e10",        bg: "var(--green-bg)" },
+const fmt = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
+const cuatri = () => { const d = new Date(); return `${d.getMonth() < 7 ? "1.º" : "2.º"} cuatrimestre · ${d.getFullYear()}`; };
+const evDe = (s) => ({ ...DEFAULT_EVAL, ...(s.eval || {}), promo: { ...DEFAULT_EVAL.promo, ...(s.eval?.promo || {}) } });
+
+/* las notas que se cargan: P1…Pn (con su recuperatorio si hace falta), coloquio y final */
+const slotsDe = (s) => {
+  const ev = evDe(s), g = s.grades || {}, out = [];
+  for (let i = 1; i <= (ev.parciales || 0); i++) {
+    out.push({ k: "p" + i, l: "Parcial " + i, c: "P" + i });
+    const v = g["p" + i], r = g["p" + i + "r"];
+    if ((v != null && v !== "" && Number(v) < PASSING) || (r != null && r !== "")) out.push({ k: "p" + i + "r", l: "Recu " + i, c: "R" + i, recu: true });
+  }
+  if (ev.coloquio) out.push({ k: "coloquio", l: "Coloquio", c: "Col", col: true });
+  if (ev.final) out.push({ k: "final", l: "Final", c: "Final" });
+  return out;
 };
 
-const gradeKeys = (ev) => [
-  ...Array.from({ length: ev.parciales || 0 }, (_, i) => ({ k: "p" + (i + 1), label: `Parcial ${i + 1}` })),
-  ...(ev.coloquio ? [{ k: "coloquio", label: "Coloquio" }] : []),
-  ...(ev.final ? [{ k: "final", label: "Final" }] : []),
-];
-
-/* ---------- stepper −/valor/+ (reemplaza el input numérico con flechas) ---------- */
-const Stepper = ({ value, onChange, min = 1, max = 10, step = 0.5 }) => {
-  const round = (n) => Math.round(n * 10) / 10;
-  return (
-    <div className="stepper">
-      <button type="button" aria-label="Menos" onClick={() => onChange(round(Math.max(min, value - step)))}>−</button>
-      <span className="val">{value}</span>
-      <button type="button" aria-label="Más" onClick={() => onChange(round(Math.min(max, value + step)))}>+</button>
-    </div>
-  );
-};
-
-/* ---------- modal de esquema de evaluación (⚙️) ---------- */
-const EvalConfigModal = ({ subject, onClose, onSave }) => {
-  const [ev, setEv] = React.useState({ ...DEFAULT_EVAL, ...subject.eval, promo: { ...DEFAULT_EVAL.promo, ...(subject.eval?.promo || {}) } });
-  const up = (k, v) => setEv(x => ({ ...x, [k]: v }));
-  const upPromo = (k, v) => setEv(x => ({ ...x, promo: { ...x.promo, [k]: v } }));
-  return (
-    <Modal title="Esquema de evaluación" sub={subject.name} icon="gear" onClose={onClose}
-      footer={<><span className="link" style={{ color: "var(--tx-3)" }} onClick={onClose}>Cancelar</span>
-        <button className="btn btn-primary" onClick={() => { onSave(ev); onClose(); }}>Guardar</button></>}>
-      <Field label="Parciales">
-        <Seg opts={[{ id: 1, label: "1" }, { id: 2, label: "2" }, { id: 3, label: "3" }]} value={ev.parciales} onChange={v => up("parciales", Number(v))} />
-      </Field>
-      {ev.parciales >= 2 && (
-        <Field label="Para aprobar la cursada" hint="cómo cuentan los parciales">
-          <Seg opts={[{ id: "ambos", label: "Aprobar los 2" }, { id: "promedio", label: "Promediando" }]} value={ev.aprobaModo || "ambos"} onChange={v => up("aprobaModo", v)} />
-          <div className="small" style={{ color: "var(--tx-3)", marginTop: 8, lineHeight: 1.45 }}>
-            {(ev.aprobaModo || "ambos") === "promedio"
-              ? `El promedio de los parciales tiene que dar ${PASSING} o más — podés compensar uno bajo con otro alto.`
-              : `Cada parcial tiene que ser ${PASSING} o más por separado.`}
-          </div>
-        </Field>
-      )}
-      <Field label="Coloquio">
-        <div className="row between"><span className="small">¿Esta materia tiene coloquio?</span><Toggle on={ev.coloquio} onChange={v => up("coloquio", v)} /></div>
-      </Field>
-      <Field label="Final">
-        <div className="row between"><span className="small">¿Esta materia tiene final?</span><Toggle on={ev.final} onChange={v => up("final", v)} /></div>
-      </Field>
-      <Field label="Promoción" hint="siempre se puede marcar a mano en la tarjeta">
-        <div className="row between" style={{ marginBottom: ev.promo.on ? 12 : 0 }}><span className="small">¿Se puede promocionar?</span><Toggle on={ev.promo.on} onChange={v => upPromo("on", v)} /></div>
-        {ev.promo.on && <>
-          <Seg opts={[{ id: "promedio", label: "Promedio" }, { id: "parciales", label: "Todos ≥ X" }, { id: "manual", label: "Manual" }]} value={ev.promo.mode} onChange={v => upPromo("mode", v)} />
-          {ev.promo.mode !== "manual" && (
-            <div className="row" style={{ gap: 12, marginTop: 12, alignItems: "center" }}>
-              <span className="small">Umbral</span>
-              <Stepper value={ev.promo.threshold ?? 7} min={1} max={10} step={0.5} onChange={v => upPromo("threshold", v)} />
-              <span className="small" style={{ color: "var(--tx-3)" }}>{ev.promo.mode === "parciales" ? "cada parcial ≥ este valor" : "promedio ≥ este valor"}</span>
-            </div>
-          )}
-        </>}
-      </Field>
-      <Field label="Promedio final" hint="mostrar el promedio en la tarjeta">
-        <div className="row between"><span className="small">¿Mostrar promedio?</span><Toggle on={ev.promedioOn} onChange={v => up("promedioOn", v)} /></div>
-      </Field>
-    </Modal>
-  );
-};
-
-/* ---------- tarjeta de una materia ---------- */
-const GRADE_INPUT_STYLE = { background: "var(--field)", border: "1px solid var(--line)", borderRadius: 9, padding: "8px 10px", color: "var(--tx-2)", fontFamily: "var(--font-body)", fontSize: 14, fontWeight: 600, width: "100%" };
-
-const SubjectNoteCard = ({ s, onGrade, onPromoManual, onOpenConfig }) => {
-  const ev = s.eval || DEFAULT_EVAL;
-  const estado = deriveEstado(s);
-  const meta = ESTADO_META[estado];
-  const keys = gradeKeys(ev);
-  const promedio = ev.promedioOn ? subjectPromedio(s) : null;
-  const showPromedioBadge = promedio != null && (estado === "aprobada" || estado === "promocionada");
-  const [openRec, setOpenRec] = React.useState({}); /* qué parciales muestran su recuperatorio */
-
-  return (
-    <div className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div className="row between" style={{ alignItems: "flex-start" }}>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <span style={{ width: 9, height: 9, borderRadius: 99, background: s.color, flex: "0 0 auto" }} />
-            <div style={{ fontWeight: 700, fontSize: 15.5, color: "var(--tx-1)" }}>{s.name}</div>
-          </div>
-          <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 11.5, fontWeight: 600, color: meta.color, background: meta.bg, padding: "4px 11px", borderRadius: 20 }}>{meta.label}</span>
-            {showPromedioBadge && <span style={{ fontSize: 11.5, fontWeight: 700, color: "#2f5e10", background: "var(--green-bg)", padding: "4px 11px", borderRadius: 20 }}>prom. {promedio}</span>}
-          </div>
-        </div>
-        <div className="icon-btn" style={{ width: 30, height: 30, flex: "0 0 auto" }} title="Esquema de evaluación" onClick={onOpenConfig}><Icon name="gear" size={15} /></div>
-      </div>
-
-      {keys.length === 0
-        ? <div className="small" style={{ color: "var(--tx-3)" }}>Sin evaluaciones configuradas — abrí el ⚙️ para definir el esquema.</div>
-        : (
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {keys.map(({ k, label }) => {
-              const isParcial = /^p\d+$/.test(k);
-              const recKey  = k + "r";
-              const baseVal = s.grades?.[k];
-              const recVal  = s.grades?.[recKey];
-              const failed  = baseVal != null && baseVal !== "" && Number(baseVal) < PASSING;
-              const showRec = isParcial && (openRec[k] || (recVal != null && recVal !== "") || failed);
-              return (
-                <div key={k} style={{ display: "flex", flexDirection: "column", gap: 5, flex: "1 1 90px", minWidth: 90 }}>
-                  <span className="mono" style={{ fontSize: 9.5, color: "var(--tx-3)" }}>{label.toUpperCase()}</span>
-                  <input type="number" min="1" max="10" step="0.5" placeholder="—"
-                    value={baseVal ?? ""}
-                    onChange={e => onGrade(k, e.target.value === "" ? null : Number(e.target.value))}
-                    style={GRADE_INPUT_STYLE} />
-                  {isParcial && !showRec && (
-                    <button type="button" className="recu-add" onClick={() => setOpenRec(o => ({ ...o, [k]: true }))}>+ recuperatorio</button>
-                  )}
-                  {showRec && (
-                    <div className="recu-row">
-                      <span className="mono recu-lbl">RECU</span>
-                      <input type="number" min="1" max="10" step="0.5" placeholder="—"
-                        value={recVal ?? ""}
-                        onChange={e => onGrade(recKey, e.target.value === "" ? null : Number(e.target.value))}
-                        style={{ ...GRADE_INPUT_STYLE, padding: "6px 9px", fontSize: 13 }} />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-      <div className="row" style={{ gap: 8, marginTop: -2 }}>
-        <span
-          className="small"
-          style={{ cursor: "pointer", color: s.promoManual ? "var(--org-deep)" : "var(--tx-3)", display: "flex", alignItems: "center", gap: 6 }}
-          onClick={() => onPromoManual(!s.promoManual)}
-        >
-          <span style={{ width: 15, height: 15, borderRadius: 4, border: "1.5px solid currentColor", display: "grid", placeItems: "center" }}>
-            {s.promoManual && <Icon name="check" size={10} />}
-          </span>
-          Marcar promocionada a mano
-        </span>
-      </div>
-    </div>
-  );
-};
-
-/* ---------- animación de festejo ---------- */
+/* ── festejo al aprobar / promocionar ── */
 const CONFETTI_COLORS = ["#D9551F", "#F4A94E", "#3A332B", "#639922", "#96360F"];
-
 const Celebration = ({ info, onClose }) => {
-  /* el hook va ANTES del return condicional (reglas de React): hoy no rompía
-     porque sin festejo no corría ningún hook, pero agregar otro arriba lo hacía
-     reventar justo al aprobar una materia */
   const pieces = React.useMemo(() => Array.from({ length: 26 }, (_, i) => ({
-    left: Math.random() * 100,
-    delay: Math.random() * 0.5,
-    dur: 1.6 + Math.random() * 1,
-    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-    rot: Math.random() * 360,
-    size: 6 + Math.random() * 6,
+    left: Math.random() * 100, delay: Math.random() * 0.5, dur: 1.6 + Math.random() * 1,
+    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length], rot: Math.random() * 360, size: 6 + Math.random() * 6,
   })), [info]);
-
   if (!info) return null;
   const isPromo = info.type === "promocionada";
-
   return (
-    <div className="cele-overlay" onClick={onClose}>
+    <div className="cele-overlay" onClick={() => onClose(false)}>
       {isPromo && pieces.map((p, i) => (
-        <span key={i} className="cele-confetti" style={{
-          left: `${p.left}%`, background: p.color, width: p.size, height: p.size * 0.5,
-          animationDelay: `${p.delay}s`, animationDuration: `${p.dur}s`, transform: `rotate(${p.rot}deg)`,
-        }} />
+        <span key={i} className="cele-confetti" style={{ left: `${p.left}%`, background: p.color, width: p.size, height: p.size * 0.5, animationDelay: `${p.delay}s`, animationDuration: `${p.dur}s`, transform: `rotate(${p.rot}deg)` }} />
       ))}
-      <div className="cele-card" onClick={e => e.stopPropagation()}>
+      <div className="cele-card" onClick={(e) => e.stopPropagation()}>
         <Hubby pose={isPromo ? "festejo" : "contento"} size={76} className="cele-hubby" />
-        {isPromo ? (
-          <div className="cele-stamp">PROMOCIONADA<span>promedio {info.promedio}</span></div>
-        ) : (
+        {isPromo ? <div className="cele-stamp">PROMOCIONADA<span>promedio {info.promedio}</span></div> : (
           <>
-            <svg className="cele-check" viewBox="0 0 52 52">
-              <circle cx="26" cy="26" r="23" fill="none" stroke="#3B6D11" strokeWidth="3" />
-              <path fill="none" stroke="#3B6D11" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" d="M15 27l7 7 16-16" />
-            </svg>
+            <svg className="cele-check" viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" fill="none" stroke="#3B6D11" strokeWidth="3" /><path fill="none" stroke="#3B6D11" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" d="M15 27l7 7 16-16" /></svg>
             <div className="cele-title">¡Aprobada!</div>
           </>
         )}
@@ -215,166 +64,230 @@ const Celebration = ({ info, onClose }) => {
   );
 };
 
-/* ---------- avance por materia (temas estudiados / resumidos) ---------- */
-const AvanceMaterias = ({ subjects, onOpenSubject }) => {
-  const [open, setOpen] = React.useState({});
-  const rows = subjects.map(s => {
-    const ts = s.lists?.temas || [];
-    const est = ts.filter(t => t.estudiado).length, res = ts.filter(t => t.resumido).length;
-    return { s, ts, est, res, pct: ts.length ? Math.round(est / ts.length * 100) : 0 };
-  }).filter(r => r.ts.length > 0);
-  if (!rows.length) return null;
+const Switch = ({ on }) => <span className={`pg-sw${on ? " on" : ""}`}><span /></span>;
+const Stepper = ({ l, v, onMenos, onMas }) => (
+  <div className="pg-step">
+    <span>{l}</span>
+    <div><button type="button" onClick={onMenos}>−</button><b>{v}</b><button type="button" className="mas" onClick={onMas}>+</button></div>
+  </div>
+);
+
+/* tarjeta de notas de una materia (igual en celu y PC) */
+const NotasMateria = ({ s, onGrade, onEval, onPromoManual, onOpen }) => {
+  const [cfg, setCfg] = React.useState(false);
+  const ev = evDe(s), g = s.grades || {};
+  const c = condicionPromo(s);
+  const prom = subjectPromedio(s);
+  const slots = slotsDe(s);
+  const thr = ev.promo.threshold ?? 7;
+  const promedia = ev.promo.mode !== "parciales";
   return (
-    <div style={{ marginTop: 28 }}>
-      <div className="row between" style={{ alignItems: "baseline", marginBottom: 6 }}>
-        <div className="h2">Avance por materia</div>
-        <span className="small" style={{ color: "var(--tx-3)" }}>tocá para ver detalle</span>
+    <article className="pg-nota">
+      <div className="arriba">
+        <div className="iz">
+          <span className="nom" onClick={onOpen} role="button" tabIndex={0}><span className="pt" style={{ background: s.color }} /><span>{s.name}</span></span>
+          <span className={`pg-estado ${c.k}`}>{c.l}</span>
+        </div>
+        <span className="prom"><small>Promedio</small><b>{prom != null ? fmt(prom) : "—"}</b></span>
       </div>
-      <div className="row" style={{ gap: 14, marginBottom: 12, fontSize: 12, fontWeight: 700, color: "var(--tx-2)" }}>
-        <span className="row" style={{ gap: 6 }}><span style={{ width: 14, height: 6, borderRadius: 3, background: "color-mix(in oklch, var(--acc) 35%, #fff)" }} />Resumido</span>
-        <span className="row" style={{ gap: 6 }}><span style={{ width: 14, height: 6, borderRadius: 3, background: "var(--acc)" }} />Estudiado</span>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {rows.map(({ s, ts, est, res, pct }) => {
-          const on = !!open[s.id];
-          return (
-            <div key={s.id} className="card" style={{ padding: 0, overflow: "hidden" }}>
-              <div role="button" tabIndex={0} aria-expanded={on} style={{ padding: "14px 16px", cursor: "pointer" }}
-                onClick={() => setOpen(o => ({ ...o, [s.id]: !o[s.id] }))}
-                onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(o => ({ ...o, [s.id]: !o[s.id] })); } }}>
-                <div className="row between" style={{ gap: 10 }}>
-                  <span className="row" style={{ gap: 8, minWidth: 0, fontWeight: 700, fontSize: 15 }}>
-                    <span style={{ width: 9, height: 9, borderRadius: 99, background: s.color, flex: "0 0 auto" }} />
-                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</span>
-                  </span>
-                  <span style={{ fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{pct}%</span>
-                </div>
-                <div style={{ position: "relative", marginTop: 10, height: 6, borderRadius: 3, background: "var(--line)", overflow: "hidden" }}>
-                  <div style={{ position: "absolute", inset: 0, width: `${Math.round(res / ts.length * 100)}%`, background: "color-mix(in oklch, var(--acc) 35%, #fff)", borderRadius: 3 }} />
-                  <div style={{ position: "absolute", inset: 0, width: `${pct}%`, background: "var(--acc)", borderRadius: 3 }} />
-                </div>
-                <div className="small" style={{ marginTop: 8, color: "var(--tx-2)" }}>{est}/{ts.length} estudiados · {res} resumidos</div>
-              </div>
-              {on && (
-                <div style={{ padding: "0 12px 12px", display: "flex", flexDirection: "column", gap: 2 }}>
-                  {ts.map(t => (
-                    <div key={t.id} className="row" style={{ gap: 10, minHeight: 38, padding: "0 6px" }}>
-                      <span style={{ width: 9, height: 9, borderRadius: 99, flex: "0 0 auto", background: t.estudiado ? "var(--acc)" : t.resumido ? "color-mix(in oklch, var(--acc) 35%, #fff)" : "var(--line-2)" }} />
-                      <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600 }}>{t.t}</span>
-                      <span className="small" style={{ color: "var(--tx-3)", whiteSpace: "nowrap" }}>{t.estudiado ? "Estudiado" : t.resumido ? "Resumido" : "Pendiente"}</span>
-                    </div>
-                  ))}
-                  {onOpenSubject && <button className="btn btn-primary btn-sm" style={{ marginTop: 8, alignSelf: "stretch" }} onClick={() => onOpenSubject(s.id)}>Editar temas en la materia</button>}
-                </div>
-              )}
+      {slots.length > 0 && (
+        <div className="slots" style={{ gridTemplateColumns: `repeat(${Math.min(4, slots.length)},minmax(0,1fr))` }}>
+          {slots.map((x) => {
+            const v = g[x.k], has = v != null && v !== "", bad = has && Number(v) < PASSING, good = has && Number(v) >= thr;
+            return (
+              <label key={x.k} className={`slot${bad ? " mal" : good ? " bien" : ""}${x.col ? " col" : ""}`}>
+                <span>{x.l}</span>
+                <input type="number" min="0" max="10" step="0.5" inputMode="decimal" value={has ? v : ""} placeholder="—"
+                  onChange={(e) => { const raw = e.target.value; const n = raw === "" ? null : Math.max(0, Math.min(10, parseFloat(raw))); onGrade(x.k, n == null || isNaN(n) ? null : n); }} />
+              </label>
+            );
+          })}
+        </div>
+      )}
+      <span className="hint">{c.hint}</span>
+      <button type="button" className={`pg-cfg${cfg ? " on" : ""}`} onClick={() => setCfg(!cfg)}><Icon name="gear" size={13} />{cfg ? "Listo" : "Configurar evaluación"}</button>
+      {cfg && (
+        <div className="pg-cfgbox">
+          <Stepper l="Parciales" v={ev.parciales} onMenos={() => onEval({ parciales: Math.max(1, ev.parciales - 1) })} onMas={() => onEval({ parciales: Math.min(4, ev.parciales + 1) })} />
+          <Stepper l="Nota para promocionar" v={fmt(thr)} onMenos={() => onEval({ promo: { ...ev.promo, threshold: Math.max(4, thr - 0.5) } })} onMas={() => onEval({ promo: { ...ev.promo, threshold: Math.min(10, thr + 0.5) } })} />
+          <div className="tg" onClick={() => onEval({ promo: { ...ev.promo, on: !ev.promo.on } })} role="button" tabIndex={0}>
+            <div><b>¿Se puede promocionar?</b><small>{ev.promo.on ? "Sí, sin rendir final" : "No: siempre vas a final"}</small></div><Switch on={ev.promo.on} />
+          </div>
+          {ev.promo.on && (
+            <div className="tg" onClick={() => onEval({ promo: { ...ev.promo, mode: promedia ? "parciales" : "promedio" } })} role="button" tabIndex={0}>
+              <div><b>¿Los parciales se promedian?</b><small>{promedia ? `Sí: el promedio tiene que dar ${fmt(thr)} o más` : `No: cada parcial tiene que ser ${fmt(thr)} o más`}</small></div><Switch on={promedia} />
             </div>
-          );
-        })}
+          )}
+          <div className="tg" onClick={() => onEval({ coloquio: !ev.coloquio })} role="button" tabIndex={0}>
+            <div><b>Coloquio para promocionar</b><small>Además de los parciales</small></div><Switch on={!!ev.coloquio} />
+          </div>
+          <div className="tg" onClick={() => onEval({ final: !ev.final })} role="button" tabIndex={0}>
+            <div><b>Tiene final</b><small>Para cargar la nota del final</small></div><Switch on={!!ev.final} />
+          </div>
+          <div className="tg ult" onClick={onPromoManual} role="button" tabIndex={0}>
+            <div><b>Marcar promocionada a mano</b><small>Cuando te lo confirma la cátedra</small></div><Switch on={!!s.promoManual} />
+          </div>
+        </div>
+      )}
+    </article>
+  );
+};
+
+/* avance del temario de una materia */
+const Avance = ({ s, pc, onOpen }) => {
+  const [open, setOpen] = React.useState(false);
+  const ts = s.lists?.temas || [];
+  const est = ts.filter((t) => t.estudiado).length, res = ts.filter((t) => t.resumido || t.estudiado).length;
+  const pct = ts.length ? Math.round(est / ts.length * 100) : 0;
+  const prox = (s.lists?.fechas || []).filter((f) => f.date && f.date >= todayLocal()).sort((a, b) => a.date.localeCompare(b.date))[0];
+  return (
+    <div className={`pg-av${pc ? " pc" : ""}`}>
+      <div className="top" onClick={() => setOpen(!open)} role="button" tabIndex={0}>
+        <div className="a">
+          <span className="nom"><span className="pt" style={{ background: s.color }} /><span>{s.name}</span></span>
+          <span className="der">{pc && <small>{`${est}/${ts.length} estudiados`}</small>}<b>{pct}%</b><span className="chev" style={{ transform: `rotate(${open ? 180 : 0}deg)` }}><Icon name="chevron" size={14} /></span></span>
+        </div>
+        <div className="bar"><i className="r" style={{ width: `${ts.length ? res / ts.length * 100 : 0}%` }} /><i className="e" style={{ width: `${pct}%` }} /></div>
+        {!pc && <div className="b"><span>{`${est} de ${ts.length} estudiados · ${res} resumidos`}</span><span>{prox ? `${prox.t} · ${new Date(prox.date + "T12:00").toLocaleDateString("es-AR", { day: "numeric", month: "short" }).replace(".", "")}` : ""}</span></div>}
       </div>
+      {open && (
+        <div className="temas">
+          {ts.map((t) => (
+            <div key={t.id}><span className="d" style={{ background: t.estudiado ? "var(--acc)" : t.resumido ? "color-mix(in oklch, var(--acc) 35%, #FFFFFF)" : "rgba(22,20,28,.15)" }} /><span className="n">{t.t}</span><span className="e">{t.estudiado ? "Estudiado" : t.resumido ? "Resumido" : "A estudiar"}</span></div>
+          ))}
+          {!ts.length && <span className="vacio">Todavía no cargaste temas.</span>}
+          <button type="button" className="ir" onClick={onOpen}>{pc ? "Editar temario" : "Editar temas en la materia"}{!pc && <Icon name="chevR" size={14} />}</button>
+        </div>
+      )}
     </div>
   );
 };
 
-/* ---------- pantalla principal ---------- */
-const Notas = ({ onNav, onOpenSubject }) => {
+const esPC = () => typeof window !== "undefined" && window.innerWidth > 960;
+const Notas = ({ onOpenSubject }) => {
   const [data, set] = useStore();
   const subjects = data.subjects || [];
-  const [configFor, setConfigFor] = React.useState(null);
+  const [pc, setPc] = React.useState(esPC);
   const [celebrate, setCelebrate] = React.useState(null);
-  const [replayInfo, setReplayInfo] = React.useState(null);
+  const [replay, setReplay] = React.useState(null);
+  React.useEffect(() => { const f = () => setPc(esPC()); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
 
-  const counts = subjects.reduce((acc, s) => {
-    const e = deriveEstado(s);
-    if (e === "promocionada") acc.promo++;
-    else if (e === "aprobada") acc.aprobadas++;
-    else acc.curso++;
-    return acc;
-  }, { promo: 0, aprobadas: 0, curso: 0 });
-
-  const maybeCelebrate = (s, prevEstado, nextEstado) => {
-    if (nextEstado === prevEstado) return;
-    if (nextEstado === "promocionada" && prevEstado !== "promocionada") {
-      const info = { type: "promocionada", subjectName: s.name, promedio: subjectPromedio({ ...s }) };
-      setCelebrate(info); setReplayInfo(info);
-    } else if (nextEstado === "aprobada" && !["aprobada", "promocionada"].includes(prevEstado)) {
-      const info = { type: "aprobada", subjectName: s.name };
-      setCelebrate(info); setReplayInfo(info);
-    }
+  const festejo = (s, antes, despues) => {
+    if (antes === despues) return;
+    let info = null;
+    if (despues === "promocionada") info = { type: "promocionada", subjectName: s.name, promedio: subjectPromedio(s) };
+    else if (despues === "aprobada" && antes !== "promocionada") info = { type: "aprobada", subjectName: s.name };
+    if (info) { setCelebrate(info); setReplay(info); }
   };
-
   const setGrade = (s, k, v) => {
-    const prevEstado = deriveEstado(s);
-    set(st => { const sub = st.subjects.find(x => x.id === s.id); sub.grades = { ...(sub.grades || {}), [k]: v }; });
-    const next = { ...s, grades: { ...(s.grades || {}), [k]: v } };
-    maybeCelebrate(s, prevEstado, deriveEstado(next));
+    const antes = deriveEstado(s), sig = { ...s, grades: { ...(s.grades || {}), [k]: v } };
+    set((st) => { const sb = st.subjects.find((x) => x.id === s.id); sb.grades = { ...(sb.grades || {}), [k]: v }; });
+    festejo(sig, antes, deriveEstado(sig));
   };
-
-  const setPromoManual = (s, v) => {
-    const prevEstado = deriveEstado(s);
-    set(st => { st.subjects.find(x => x.id === s.id).promoManual = v; });
-    maybeCelebrate(s, prevEstado, deriveEstado({ ...s, promoManual: v }));
+  const setEval = (s, patch) => set((st) => { const sb = st.subjects.find((x) => x.id === s.id); sb.eval = { ...evDe(sb), ...patch }; });
+  const setPromoManual = (s) => {
+    const v = !s.promoManual, antes = deriveEstado(s);
+    set((st) => { st.subjects.find((x) => x.id === s.id).promoManual = v; });
+    festejo({ ...s, promoManual: v }, antes, deriveEstado({ ...s, promoManual: v }));
     if (v) toast(`${s.name} marcada como promocionada`);
   };
 
-  const saveEval = (s, ev) => {
-    set(st => { st.subjects.find(x => x.id === s.id).eval = ev; });
-    toast("Esquema actualizado");
-  };
+  const { ok, de, conds } = resumenPromo(subjects);
+  const cursando = subjects.filter((s) => !isSubjectDone(s) || deriveEstado(s) === "promocionada");
+  const todasNotas = subjects.flatMap((s) => Object.entries(s.grades || {}).filter(([, v]) => v != null && v !== "").map(([, v]) => Number(v)));
+  const promGral = todasNotas.length ? todasNotas.reduce((a, b) => a + b, 0) / todasNotas.length : null;
+  const mensaje = !de ? "Cargá tus materias para ver cómo venís." : ok === de ? "Todas van para promoción. Mantené el ritmo en los parciales que vienen."
+    : ok > 0 ? `Vas para promocionar ${ok} ${ok === 1 ? "materia" : "materias"}. Mirá abajo cuáles necesitan más atención.`
+    : "Por ahora ninguna llega a promoción. Mirá abajo qué nota necesitás en cada una.";
+  const orden = [...subjects].sort((a, b) => isSubjectDone(a) - isSubjectDone(b));
+  const conTemas = subjects.filter((s) => (s.lists?.temas || []).length > 0);
+  const abrir = (id) => onOpenSubject && onOpenSubject(id);
+  const tarjeta = (s) => <NotasMateria key={s.id} s={s} onGrade={(k, v) => setGrade(s, k, v)} onEval={(p) => setEval(s, p)} onPromoManual={() => setPromoManual(s)} onOpen={() => abrir(s.id)} />;
+
+  /* horas de estudio de la semana (sesiones del modo estudiar) */
+  const semana = (() => {
+    const hoy = new Date(), lun = new Date(hoy); lun.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
+    return ["L", "M", "X", "J", "V", "S", "D"].map((l, i) => {
+      const d = new Date(lun); d.setDate(lun.getDate() + i);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const min = subjects.reduce((a, s) => a + (s.lists?.sesiones || []).filter((x) => x.fecha === iso).reduce((b, x) => b + (x.min || 0), 0), 0);
+      return { l, h: min / 60, hoy: iso === todayLocal() };
+    });
+  })();
+  const totalH = semana.reduce((a, d) => a + d.h, 0), maxH = Math.max(1, ...semana.map((d) => d.h));
+  const fin = subjects.length - cursando.length;
+
+  const festejoEl = <Celebration info={celebrate} onClose={(rep) => { setCelebrate(null); if (rep) setTimeout(() => setCelebrate(replay), 50); }} />;
+
+  if (!subjects.length) return (
+    <div className={pc ? "pgp" : "pg"}>
+      <div className="pg-tit"><span>{cuatri()}</span><h1>Progreso</h1></div>
+      <div className="pg-vacio"><Hubby pose="idle" size={92} /><b>Todavía no tenés materias</b><span>Cargalas en Materias y acá vas a ver tus notas y si llegás a promocionar.</span></div>
+    </div>
+  );
+
+  if (pc) return (
+    <div className="pgp">
+      <div className="pgp-cab">
+        <div className="pg-tit"><span>{cuatri()}</span><h1>Progreso</h1></div>
+        <span className="msj">{mensaje}</span>
+      </div>
+      <div className="pgp-stats">
+        {[["¿LLEGÁS A PROMOCIONAR?", `${ok}/${de}`, "materias van para promoción", true], ["PROMEDIO", promGral != null ? fmt(promGral) : "—", `${todasNotas.length} notas cargadas`], ["ESTUDIO", `${fmt(totalH)} h`, "esta semana, solo sesiones medidas"], ["MATERIAS", String(cursando.length), `${fin} finalizada${fin === 1 ? "" : "s"}`]].map(([k, v, sub, hi]) => (
+          <div key={k} className={`st${hi ? " hi" : ""}`}><small>{k}</small><b>{v}</b><span>{sub}</span></div>
+        ))}
+      </div>
+      <section className="pgp-notas">
+        <div className="h"><b>Notas y condición</b><span>Escribí tus notas. Configurá cómo se promociona cada materia.</span></div>
+        <div className="grid">{orden.map(tarjeta)}</div>
+      </section>
+      <div className="pgp-dos">
+        <section className="pgp-caja">
+          <div className="h"><b>Temario por materia</b><div className="ley"><span><i style={{ background: "var(--acc)" }} />Estudiado</span><span><i style={{ background: "color-mix(in oklch, var(--acc) 35%, #FFFFFF)" }} />Resumido</span></div></div>
+          {conTemas.map((s) => <Avance key={s.id} s={s} pc onOpen={() => abrir(s.id)} />)}
+          {!conTemas.length && <span className="vacio">Cuando cargues temas en tus materias, vas a ver tu avance acá.</span>}
+        </section>
+        <section className="pgp-caja">
+          <div className="h"><b>Horas de estudio</b><span>esta semana · sesiones medidas</span></div>
+          <div className="pgp-barras">
+            {semana.map((d) => (
+              <div key={d.l}><small>{d.h ? fmt(d.h) : ""}</small><i style={{ height: `${Math.max(4, d.h / maxH * 140)}px`, background: d.hoy ? "var(--acc)" : d.h ? "#16141C" : "rgba(22,20,28,.08)" }} /><span>{d.l}</span></div>
+            ))}
+          </div>
+        </section>
+      </div>
+      {festejoEl}
+    </div>
+  );
 
   return (
-    <div className="page page-cozy">
-      <div className="row between" style={{ marginBottom: 18, flexWrap: "wrap", gap: 10 }}>
-        <div>
-          <div className="h2">Notas del cuatrimestre</div>
-          <div className="small" style={{ marginTop: 4, color: "var(--tx-2)" }}>
-            {counts.promo} promocionadas · {counts.aprobadas} aprobadas · {counts.curso} en curso
-          </div>
-        </div>
-        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-          <button className="btn-soft" onClick={() => onNav && onNav("finales")}><Icon name="flag" size={14} /> Finales</button>
-          <button className="btn-soft" onClick={() => onNav && onNav("correlatividades")}><Icon name="space" size={14} /> Plan de correlatividades</button>
-        </div>
+    <div className="pg">
+      <div className="pg-manchas" aria-hidden="true"><i /><i /></div>
+      <div className="pg-tit pg-sube"><span>{cuatri()}</span><h1>Progreso</h1></div>
+      <div className="pg-hero pg-sube" style={{ animationDelay: ".05s" }}>
+        <span className="l">¿Llegás a promocionar?</span>
+        <div className="n"><b>{ok}</b><span>{`de ${de} ${de === 1 ? "materia" : "materias"}`}</span></div>
+        <span className="m">{mensaje}</span>
+        <div className="chips"><span>{promGral != null ? `Promedio ${fmt(promGral)}` : "Sin notas todavía"}</span><span>{`${todasNotas.length} ${todasNotas.length === 1 ? "nota cargada" : "notas cargadas"}`}</span></div>
       </div>
-
-      {subjects.length > 0 && <PromoResumen subjects={subjects} />}
-
-      {subjects.length === 0 ? (
-        <div className="empty"><div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}><Hubby pose="idle" size={92} /><div className="h3" style={{ marginTop: 10 }}>Todavía no tenés materias</div><div className="small" style={{ marginTop: 6 }}>Creá tu primera materia desde Facultad.</div></div></div>
-      ) : (() => {
-        const activas    = subjects.filter(s => !isSubjectDone(s));
-        const terminadas = subjects.filter(s =>  isSubjectDone(s));
-        const gridCols = { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 16 };
-        const renderCard = (s) => (
-          <SubjectNoteCard key={s.id} s={s}
-            onGrade={(k, v) => setGrade(s, k, v)}
-            onPromoManual={v => setPromoManual(s, v)}
-            onOpenConfig={() => setConfigFor(s)} />
-        );
-        return (
-          <>
-            <div style={gridCols}>{activas.map(renderCard)}</div>
-            {terminadas.length > 0 && (
-              <div className="subj-done-sec">
-                <div className="subj-done-head">
-                  <span className="mono" style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".1em", color: "var(--tx-3)" }}>TERMINADAS</span>
-                  <span style={{ flex: 1, height: 1, background: "var(--line)" }} />
-                  <span className="mono" style={{ fontSize: 11, color: "var(--tx-3)" }}>{terminadas.length}</span>
-                </div>
-                <div style={gridCols}>{terminadas.map(renderCard)}</div>
-              </div>
-            )}
-          </>
-        );
-      })()}
-
-      {subjects.length > 0 && <AvanceMaterias subjects={subjects} onOpenSubject={onOpenSubject} />}
-
-      {configFor && <EvalConfigModal subject={configFor} onClose={() => setConfigFor(null)} onSave={ev => saveEval(configFor, ev)} />}
-
-      <Celebration
-        info={celebrate}
-        onClose={(repeat) => { setCelebrate(null); if (repeat) setTimeout(() => setCelebrate(replayInfo), 50); }}
-      />
+      <div className="pg-filas">
+        {cursando.map((s, i) => (
+          <div key={s.id} className="pg-fila" onClick={() => abrir(s.id)} role="button" tabIndex={0}>
+            <div className="a"><span className="nom"><span className="pt" style={{ background: s.color }} /><span>{s.name}</span></span><span className={`pg-estado ${conds[i].k}`}>{conds[i].l}</span></div>
+            <span className="h">{conds[i].hint}</span>
+          </div>
+        ))}
+      </div>
+      <div className="pg-sec"><b>Notas y condición</b><span>tocá una nota para editar</span></div>
+      <div className="pg-lista">{orden.map(tarjeta)}</div>
+      {conTemas.length > 0 && (
+        <>
+          <div className="pg-sec"><b>Avance por materia</b><span>tocá para ver detalle</span></div>
+          <div className="pg-ley"><span><i style={{ background: "color-mix(in oklch, var(--acc) 35%, #FFFFFF)" }} />Resumido</span><span><i style={{ background: "var(--acc)" }} />Estudiado</span></div>
+          <div className="pg-lista">{conTemas.map((s) => <Avance key={s.id} s={s} onOpen={() => abrir(s.id)} />)}</div>
+        </>
+      )}
+      {festejoEl}
     </div>
   );
 };
