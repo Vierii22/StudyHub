@@ -7,7 +7,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 
 import { Store, useStore, uid, ToastHost } from './app/store.jsx';
-import { Header, MobileMenu, HubbyChatFab } from './app/ui.jsx';
+import { HubbyChatFab } from './app/ui.jsx';
 import { Dashboard } from './app/dashboard2.jsx';
 import { Facultad } from './app/facultad.jsx';
 import { SubjectView } from './app/facultad2.jsx';
@@ -18,8 +18,7 @@ import { Ocio } from './app/ocio.jsx';
 import { Notas } from './app/notas.jsx';
 import { ConfigSection } from './app/config.jsx';
 import { FeedbackWidget } from './app/feedback.jsx';
-import { WeekPlanner } from './app/weekplanner.jsx';
-import { PlanDia } from './app/planDia.jsx';
+import { Planificar } from './app/planificar.jsx';
 import { Bienvenida } from './app/bienvenida.jsx';
 import { Acceso } from './app/acceso.jsx';
 import { Correlatividades } from './app/correlatividades.jsx';
@@ -76,7 +75,7 @@ const sampleData = {
 try { localStorage.setItem("sh_data", JSON.stringify(sampleData)); } catch {}
 Store._replace(sampleData);
 
-const SECTIONS = ["dashboard", "facultad", "facultad-subject", "tareas", "calendario", "planner", "manana", "chat", "ocio", "notas", "correlatividades", "finales", "ayuda", "config", "onboarding", "acceso", "confirmar"];
+const SECTIONS = ["dashboard", "facultad", "facultad-subject", "tareas", "calendario", "manana", "chat", "ocio", "notas", "correlatividades", "finales", "ayuda", "config", "onboarding", "acceso", "confirmar"];
 
 function QAApp() {
   const [data] = useStore();
@@ -85,7 +84,6 @@ function QAApp() {
   const limpio = qp.has("limpio");
   const [section, setSection] = React.useState(() => qp.get("section") || "dashboard");
   const [openSubject, setOpenSubject] = React.useState(null);
-  const [menuOpen, setMenuOpen] = React.useState(false);
   const [isMobile] = React.useState(() => window.innerWidth <= 768); // igual que app.jsx
 
   const nav = (s) => { setOpenSubject(null); setSection(s); };
@@ -94,12 +92,11 @@ function QAApp() {
     if (section === "facultad" && openSubject)
       return <SubjectView subjectId={openSubject} onBack={() => setOpenSubject(null)} autoOpenPlanner={false} onPlannerConsumed={() => {}} onVerNotas={() => nav("notas")} />;
     switch (section) {
-      case "dashboard":  return <Dashboard onNav={nav} onMenu={() => setMenuOpen(true)} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
+      case "dashboard":  return <Dashboard onNav={nav} onMenu={() => nav("config")} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
       case "facultad":   return <Facultad onOpenSubject={setOpenSubject} onNav={nav} />;
       case "tareas":     return <Tareas onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} autoNew={false} />;
       case "calendario": return <Calendario onOpenSubjectPlanner={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
-      case "planner":    return <WeekPlanner onBack={() => nav("dashboard")} />;
-      case "manana":     return <PlanDia diaInicial="manana" onBack={() => nav("dashboard")} />;
+      case "manana":     return <Planificar diaInicial={new URLSearchParams(location.search).get("dia") === "manana" ? "manana" : "hoy"} onBack={() => nav("dashboard")} />;
       case "onboarding": return <Bienvenida onDone={() => nav("dashboard")} />;
       case "acceso": return <Acceso onEnter={() => nav("dashboard")} />;
       case "confirmar": return <Acceso inicial="confirmar" emailInicial="vos@mail.com" />;
@@ -110,7 +107,7 @@ function QAApp() {
       case "finales":    return <Finales onNav={nav} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
       case "ayuda":      return <Ayuda />;
       case "config":     return <ConfigSection onLogout={() => {}} onNav={nav} />;
-      default: return <Dashboard onNav={nav} onMenu={() => setMenuOpen(true)} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
+      default: return <Dashboard onNav={nav} onMenu={() => nav("config")} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
     }
   };
 
@@ -122,12 +119,10 @@ function QAApp() {
         {SECTIONS.map(s => <button key={s} onClick={() => { setSection(s === "facultad-subject" ? "facultad" : s); if (s === "facultad-subject") setOpenSubject("s1"); }} style={{ fontSize: 9, padding: "4px 6px", flex: "0 0 auto", background: section === s ? "#D9551F" : "#333", color: "#fff", border: "none", borderRadius: 4 }}>{s}</button>)}
       </div>
       <div className="main" style={{ marginTop: limpio ? 0 : 24 }}>
-        {isMobile && section !== "dashboard" && <Header profile={data.profile} onNav={nav} section={section} onMenu={() => setMenuOpen(true)} />}
         <div className="scroll" style={{ paddingBottom: isMobile ? "110px" : undefined }}>
           {render()}
         </div>
       </div>
-      <MobileMenu open={menuOpen} section={section} onNav={nav} onClose={() => setMenuOpen(false)} />
       {isMobile && <BottomNav section={section} onNav={nav} />}
       <FeedbackWidget section={section} />
       <ToastHost />

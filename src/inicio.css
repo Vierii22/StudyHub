@@ -359,38 +359,58 @@
 .mes-ev .tipo.estudio{ background:var(--org-bg); color:var(--org-deep); }
 .mes-ev .tipo.parcial{ background:var(--ink); color:var(--on-ink); }
 
-/* ══════════ PLANIFICAR: vista Agenda (app/planDia.jsx) ══════════ */
-/* Planificar: una sola lista con lo que tiene hora y todos los libres de 00 a 24 */
-.pd-hueco{ display:grid; grid-template-columns:62px minmax(0,1fr) auto; align-items:center; gap:0 10px; min-height:64px; padding:10px 14px 10px 0; border-top:1px solid var(--line); box-sizing:border-box; transition:background var(--dur-fast) var(--ease-out), opacity var(--dur-fast); }
-.pd-dia > .pd-hueco:first-child, .pd-dia > .pd-ahora:first-child + .pd-hueco{ border-top:0; }
-.pd-hueco-h{ display:flex; flex-direction:column; gap:3px; padding-left:16px; font-variant-numeric:tabular-nums; }
-.pd-hueco-h b{ font:700 13px/1 var(--font-mono); color:var(--tx-1); }
-.pd-hueco-h span{ font:500 11.5px/1 var(--font-mono); color:var(--tx-3); }
-.pd-hueco-t{ display:flex; align-items:baseline; gap:8px; min-width:0; }
-.pd-hueco-t b{ font-size:15px; font-weight:800; color:var(--tx-2); }
-.pd-hueco-t small{ font-size:13px; font-weight:600; color:var(--tx-3); white-space:nowrap; }
-.pd-hueco-cta{ height:36px; padding:0 14px; border-radius:18px; display:inline-flex; align-items:center; background:var(--ink); color:var(--on-ink); font-size:13.5px; font-weight:800; white-space:nowrap; }
-.pd-hueco.esperando{ cursor:pointer; }
-.pd-hueco.esperando:hover, .pd-hueco.encima{ background:var(--org-soft); }
-.pd-hueco.pasado{ opacity:.4; }
-.pd-ahora{ position:relative; height:0; border-top:2px solid var(--org); margin:12px 12px 12px 10px; z-index:1; }
-.pd-ahora::before{ content:""; position:absolute; left:-4px; top:-6px; width:10px; height:10px; border-radius:5px; background:var(--org); }
-.pd-ahora span{ position:absolute; right:0; top:-11px; padding:2px 8px; border-radius:10px; background:var(--org); color:#fff; font:800 11px/16px var(--font-body); }
+/* ══════════ INICIO EN LA PC: tablero como "PC Inicio v3" (encabezado · anotar + lo que sigue · tu día + sin hora) ══════════ */
+.ini-asis{ display:contents; }
+.ini-sigue, .ini-sh{ display:none; }
+@media(min-width:961px){
+  .ini-manchas{ display:none; } /* la mancha fija quedaba cortada contra el menú de la izquierda */
+  .ini-grid{ grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr); column-gap:16px; row-gap:16px; align-items:stretch; }
+  .ini-lado{ display:contents; }
+  .ini-hero{ grid-column:1 / -1; grid-row:1; display:grid; grid-template-columns:auto auto 1fr auto; grid-template-areas:"fecha fecha fecha asis" "saludo saludo saludo asis" "examen racha . asis";
+    align-items:center; justify-items:start; text-align:left; padding:6px 2px 4px; column-gap:0; }
+  .ini-marca, .ini-pila, .ini-hubby .globo{ display:none; }
+  .ini-fecha{ grid-area:fecha; margin:0; }
+  .ini-saludo{ grid-area:saludo; margin:4px 0 0; font-size:38px; }
+  .ini .ini-examen{ grid-area:examen; margin:12px 0 0; }
+  .ini .ini-racha{ grid-area:racha; position:static; margin:12px 0 0 8px; }
+  .ini .ini-racha-aviso{ left:auto; right:0; top:100%; transform:translateY(-10px) scale(.97); }
+  .ini .ini-racha-aviso.ver{ transform:none; }
+  .ini-asis{ grid-area:asis; display:flex; align-items:center; gap:14px; justify-self:end; max-width:560px; padding:10px 12px 10px 10px; border-radius:32px;
+    background:rgba(255,255,255,.72); box-shadow:inset 0 0 0 1px rgba(255,255,255,.9), 0 18px 40px -30px rgba(40,30,60,.35); animation:iniSube .6s .1s cubic-bezier(.22,1,.36,1) both; }
+  .ini .ini-hubby{ width:70px; height:70px; margin:0; flex:0 0 auto; animation:none; }
+  .ini-hubby .respira .hb{ margin:-35px 0 0 -35px; }
+  .ini-resumen{ margin:0; max-width:none; flex:1; min-width:0; font-size:14.5px; line-height:1.4; font-weight:600; animation:none; }
+  .ini-botones{ margin:0; flex:0 0 auto; flex-direction:column; gap:6px; animation:none; }
+  .ini .ini-botones .ini-btn{ min-height:36px; padding:0 14px; font-size:13px; justify-content:center; }
 
+  .ini-lado > .an{ grid-column:1; grid-row:2; align-self:center; }
+  .ini-sigue{ grid-column:2; grid-row:2; display:flex; flex-direction:column; gap:4px; padding:16px 18px; border-radius:24px; min-width:0;
+    background:rgba(255,255,255,.72); box-shadow:inset 0 0 0 1px rgba(255,255,255,.9), 0 18px 40px -30px rgba(40,30,60,.35); }
+  .ini-sigue .lbl{ display:flex; align-items:center; gap:7px; font-size:11.5px; font-weight:800; letter-spacing:.08em; color:var(--org-deep); }
+  .ini-sigue .lbl i{ width:7px; height:7px; border-radius:4px; background:var(--acc); }
+  .ini-sigue .lbl i.vivo{ animation:iniPulso 1.6s ease-out infinite; }
+  .ini-sigue b{ font-size:20px; font-weight:800; letter-spacing:-.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ini-sigue small{ font-size:13px; font-weight:600; color:var(--tx-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ini-sigue .pie{ margin-top:4px; font-size:12.5px; font-weight:600; color:var(--tx-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
-/* toasts por encima de Estudio y de las hojas */
-.toast-wrap{ z-index:1000; }
-/* concentrarme (estudio.jsx) */
-.es-foco{ display:flex; flex-direction:column; gap:10px; padding:14px 16px; border-radius:22px; background:rgba(255,255,255,.8); box-shadow:inset 0 0 0 1px rgba(255,255,255,.95); }
-.es-foco.corriendo{ background:var(--ink); color:var(--on-ink); }
-.es-foco-cab{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
-.es-foco-cab > span:first-child{ display:flex; flex-direction:column; }
-.es-foco-cab b{ font-size:15px; font-weight:800; }
-.es-foco-cab small{ font-size:12.5px; opacity:.65; }
-.es-modos{ display:flex; padding:3px; border-radius:16px; background:var(--field); }
-.es .es-modos button{ border:none; min-height:30px; padding:0 10px; border-radius:13px; background:none; font-size:12.5px; font-weight:800; color:var(--tx-2); }
-.es .es-modos button.on{ background:var(--ink); color:var(--on-ink); }
-.es-foco-reloj{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.es-foco-reloj > span{ font-size:46px; font-weight:800; letter-spacing:-.04em; font-variant-numeric:tabular-nums; line-height:1; }
-.es-foco-nota{ font-size:12px; opacity:.6; }
-.es-carta em.es-carta-q{ font-size:14px; font-weight:600; color:var(--tx-2); }
+  .ini-dia{ grid-column:1; grid-row:3 / span 2; align-self:start; }
+  .ini-sh{ grid-column:2; grid-row:3; align-self:start; display:flex; flex-direction:column; gap:10px; padding:16px; border-radius:24px; min-width:0;
+    background:rgba(255,255,255,.72); box-shadow:inset 0 0 0 1px rgba(255,255,255,.9), 0 18px 40px -30px rgba(40,30,60,.35); }
+  .ini-lado > .inbox-card{ grid-column:2; grid-row:4; align-self:start; }
+  .ini-pie{ grid-column:1 / -1; grid-row:5; }
+  .ini-sh-cab{ display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .ini-sh-cab b{ font-size:17px; font-weight:800; letter-spacing:-.02em; }
+  .ini-sh-cab small{ font-size:12.5px; font-weight:600; color:var(--tx-3); }
+  .ini .ini-sh-plan{ margin-left:auto; align-self:center; height:32px; padding:0 12px; border:none; border-radius:16px; background:var(--ink); color:var(--on-ink); display:flex; align-items:center; gap:5px; font-size:12.5px; font-weight:700; cursor:pointer; }
+  .ini-sh ul{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+  .ini-sh li{ display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:14px; background:rgba(255,255,255,.75); }
+  .ini .ini-sh .ck{ width:20px; height:20px; flex:0 0 auto; padding:0; border-radius:10px; border:2px solid color-mix(in oklch, var(--acc) 55%, #fff); background:#fff; cursor:pointer; }
+  .ini .ini-sh .ck:hover{ background:color-mix(in oklch, var(--acc) 15%, #fff); }
+  .ini-sh .tx{ flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+  .ini-sh .tx b{ font-size:14px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ini-sh .tx small{ font-size:12px; font-weight:600; color:var(--tx-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ini-sh .tarde{ flex:0 0 auto; height:22px; padding:0 9px; border-radius:11px; background:var(--ink); color:var(--on-ink); display:flex; align-items:center; font-size:11px; font-weight:800; }
+  .ini-sh-vacio{ margin:0; font-size:13px; color:var(--tx-2); line-height:1.45; }
+  .ini .ini-sh-todas{ align-self:flex-start; border:none; background:none; padding:2px; font-size:12.5px; font-weight:700; color:var(--tx-2); cursor:pointer; }
+  .ini-dia .ini-vacio{ margin-top:12px; }
+}

@@ -3,7 +3,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { Icon } from './icons.jsx';
 import { Store, useStore, toast, ToastHost, ACCENTS } from './store.jsx';
-import { Header, HubbyChatFab, MobileMenu } from './ui.jsx';
+import { HubbyChatFab } from './ui.jsx';
 import { Bienvenida } from './bienvenida.jsx';
 import { Acceso } from './acceso.jsx';
 import { Dashboard } from './dashboard2.jsx';
@@ -26,8 +26,7 @@ const Facultad         = lazyNamed(() => import('./facultad.jsx'), 'Facultad');
 const SubjectView      = lazyNamed(() => import('./facultad2.jsx'), 'SubjectView');
 const Tareas           = lazyNamed(() => import('./tareas.jsx'), 'Tareas');
 const Calendario       = lazyNamed(() => import('./calendario.jsx'), 'Calendario');
-const WeekPlanner      = lazyNamed(() => import('./weekplanner.jsx'), 'WeekPlanner');
-const PlanDia          = lazyNamed(() => import('./planDia.jsx'), 'PlanDia');
+const Planificar       = lazyNamed(() => import('./planificar.jsx'), 'Planificar');
 const ChatIA           = lazyNamed(() => import('./chat.jsx'), 'ChatIA');
 const Ocio             = lazyNamed(() => import('./ocio.jsx'), 'Ocio');
 const Notas            = lazyNamed(() => import('./notas.jsx'), 'Notas');
@@ -121,7 +120,6 @@ function App() {
   const [diaPlan, setDiaPlan] = useState(() => new URLSearchParams(window.location.search).get("dia") === "hoy" ? "hoy" : "manana");
   const [autoPlanner, setAutoPlanner] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   /* studyhub.com.ar/instalar (o /descargar): link para compartir que abre directo
      la pantalla de instalación, sin importar si hay sesión. Si ya se abrió como
      app instalada (iPhone puede arrancarla en esa misma dirección), no tiene
@@ -271,6 +269,7 @@ function App() {
 
   const nav = (s) => {
     /* "armar-hoy" = Planear mañana abierto en el día de hoy */
+    if (s === "planner") s = "calendario"; /* "Ver la semana": la semana vive en el Calendario */
     if (s === "armar-hoy" || s === "manana") { setDiaPlan(s === "armar-hoy" ? "hoy" : "manana"); s = "manana"; }
     if (document.startViewTransition) {
       document.startViewTransition(() => { setOpenSubject(null); setSection(s); });
@@ -321,20 +320,19 @@ function App() {
     if (section === "facultad" && openSubject)
       return <SubjectView subjectId={openSubject} onBack={() => setOpenSubject(null)} autoOpenPlanner={autoPlanner} onPlannerConsumed={() => setAutoPlanner(false)} onVerNotas={() => nav("notas")} />;
     switch (section) {
-      case "dashboard":  return <Dashboard onNav={nav} onMenu={() => setMenuOpen(true)} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
+      case "dashboard":  return <Dashboard onNav={nav} onMenu={() => nav("config")} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
       case "facultad":   return <Facultad onOpenSubject={setOpenSubject} onNav={nav} />;
       case "correlatividades": return <Correlatividades />;
       case "finales":    return <Finales onNav={nav} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
       case "ayuda":      return <Ayuda />;
       case "tareas":     return <Tareas   onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} autoNew={new URLSearchParams(window.location.search).get("action") === "new"} />;
       case "calendario": return <Calendario onOpenSubjectPlanner={openSubjectPlanner} />;
-      case "planner":    return <WeekPlanner onBack={() => nav("dashboard")} />;
-      case "manana":     return <PlanDia key={diaPlan} diaInicial={diaPlan} onBack={() => nav("dashboard")} />;
+      case "manana":     return <Planificar key={diaPlan} diaInicial={diaPlan} onBack={() => nav("dashboard")} />;
       case "chat":       return <ChatIA />;
       case "ocio":       return <Ocio />;
       case "notas":      return <Notas onNav={nav} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
       case "config":     return <ConfigSection onLogout={logout} onNav={nav} />;
-      default: return <Dashboard onNav={nav} onMenu={() => setMenuOpen(true)} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
+      default: return <Dashboard onNav={nav} onMenu={() => nav("config")} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
     }
   };
 
@@ -343,12 +341,6 @@ function App() {
       {/* PC: barra lateral FacuDeck · celu: barra abajo (más abajo) */}
       {!isMobile && <SideNav section={section} openSubject={openSubject} onNav={nav} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />}
       <div className="main">
-        {isMobile && section !== "dashboard" && <Header
-          profile={data.profile}
-          onNav={nav}
-          section={section}
-          onMenu={() => setMenuOpen(true)}
-        />}
         <div
           className="scroll"
           key={section + (openSubject || "")}
@@ -359,7 +351,6 @@ function App() {
           </React.Suspense>
         </div>
       </div>
-      {isMobile && <MobileMenu open={menuOpen} section={section} onNav={nav} onClose={() => setMenuOpen(false)} />}
       {paletteOpen && <Palette onNav={nav} onClose={() => setPaletteOpen(false)} />}
       {isMobile && <BottomNav section={section} onNav={nav} />}
       <FeedbackWidget section={section} />

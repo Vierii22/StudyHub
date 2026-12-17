@@ -161,6 +161,7 @@ const ConfigSection = ({ onLogout, onNav }) => {
         <Fila titulo="Correlativas" sub="Qué podés cursar y qué te traba" onClick={() => onNav?.("correlatividades")} />
         <Fila titulo="Finales y condición" sub="Regulares, promocionadas y finales" onClick={() => onNav?.("finales")} />
         <Fila titulo="Ayuda" sub="Preguntas frecuentes y soporte" onClick={() => onNav?.("ayuda")} />
+        <Fila titulo="Ocio" sub="Pelis, series y juegos para cuando descansás" onClick={() => onNav?.("ocio")} />
       </div>
 
       {/* cuenta */}

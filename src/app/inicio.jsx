@@ -93,6 +93,33 @@ const Regla = ({ items, ahora, colorDe, onIr }) => {
   );
 };
 
+/* PC: la columna de la derecha con la lista (como "PC Sin Hora" del diseño) */
+const SinHoraLista = ({ lista, onNav, onTildar, materiaDe, hoy }) => (
+  <section className="ini-sh">
+    <div className="ini-sh-cab">
+      <b>Sin hora</b>
+      <small>{lista.length ? `${lista.length} ${lista.length === 1 ? "cosa" : "cosas"} sin hora` : "Todo tiene su hora"}</small>
+      {lista.length > 0 && <button type="button" className="ini-sh-plan" onClick={() => onNav("armar-hoy")}>Planificar <Icon name="chevR" size={12} /></button>}
+    </div>
+    {lista.length ? (
+      <ul>
+        {lista.slice(0, 7).map((t) => {
+          const m = materiaDe(t.subject);
+          const atrasada = t.dueDate && t.dueDate < hoy;
+          return (
+            <li key={t.id}>
+              <button type="button" className="ck" aria-label={`Marcar hecha: ${t.t}`} onClick={() => onTildar(t.id)} style={m?.color ? { borderColor: m.color } : null} />
+              <span className="tx"><b>{t.t}</b>{(m || t.dur) && <small>{[m?.name, Number(t.dur) > 0 ? duracionTxt(Number(t.dur)) : ""].filter(Boolean).join(" · ")}</small>}</span>
+              {atrasada && <span className="tarde">Atrasada</span>}
+            </li>
+          );
+        })}
+      </ul>
+    ) : <p className="ini-sh-vacio">Lo que anotes sin hora aparece acá para que le busques un lugar.</p>}
+    <button type="button" className="ini-sh-todas" onClick={() => onNav("tareas")}>Ver todas en Tareas →</button>
+  </section>
+);
+
 const SinHora = ({ lista, onNav }) => {
   if (!lista.length) return null;
   return (
@@ -198,10 +225,11 @@ const Inicio = ({ data, set, onNav, onOpenSubject, onMenu, avisos, bandeja, comp
           <span className="ini-fecha">{fecha}</span>
           <h1 className="ini-saludo">{saludoDe(ahora)}{p.name ? `, ${p.name}` : ""}</h1>
 
+          <div className="ini-asis">
           <button type="button" className="ini-hubby" onClick={hablar} aria-label="Hablar con el asistente">
             <span className="halo" /><span className="halo dos" />
             {globo && <span className="globo">¡Tocame y hablame!</span>}
-            <span className="respira"><HubbyOrb pose={ahora >= 23 || ahora < 6 ? "duerme" : "idle"} size={176} /></span>
+            <span className="respira"><HubbyOrb pose={ahora >= 23 || ahora < 6 ? "duerme" : "idle"} size={compacto ? 176 : 70} /></span>
           </button>
 
           <p className="ini-resumen">{resumen}</p>
@@ -213,6 +241,8 @@ const Inicio = ({ data, set, onNav, onOpenSubject, onMenu, avisos, bandeja, comp
                 <Icon name="sparkles" size={15} /> {noche ? "Ordenar mañana" : "Ordenar mi día"}
               </button>
             )}
+            {!compacto && <button type="button" className="ini-btn claro" onClick={hablar}><Icon name="chat" size={15} /> Preguntale</button>}
+          </div>
           </div>
           {examen && (
             <button type="button" className="ini-examen" onClick={() => onNav("calendario")}>
@@ -239,7 +269,24 @@ const Inicio = ({ data, set, onNav, onOpenSubject, onMenu, avisos, bandeja, comp
             </div>
           )}
 
-          {!compacto && <><SinHora lista={pendientesSinHora} onNav={onNav} />{bandeja}</>}
+          {!compacto && (
+            <section className="ini-sigue">
+              <span className="lbl"><i className={enCurso ? "vivo" : ""} />{enCurso ? "AHORA" : sigue ? "LO QUE SIGUE" : "HOY"}</span>
+              {enCurso || sigue ? (
+                <>
+                  <b>{(enCurso || sigue).titulo}</b>
+                  <small>{(() => { const it = enCurso || sigue; const m = subjectDe(it.subjectId)?.name; return [m && m !== it.titulo ? m : "", `${hhmm(it.s)} – ${hhmm(it.e)}`].filter(Boolean).join(" · "); })()}</small>
+                  <span className="pie">{enCurso ? `Termina en ${minutos < 100 ? minutos + " min" : Math.round(minutos / 60) + " h"}${sigue ? ` · después ${sigue.titulo}` : ""}` : `Empieza a las ${hhmm(sigue.s)}`}</span>
+                </>
+              ) : (
+                <>
+                  <b>Nada más con hora</b>
+                  <small>Elegí algo de "Sin hora" y ponele un horario.</small>
+                </>
+              )}
+            </section>
+          )}
+          {!compacto && <><SinHoraLista lista={pendientesSinHora} onNav={onNav} onTildar={tildar} materiaDe={subjectDe} hoy={hoy} />{bandeja}</>}
         </div>
 
         <section className="ini-dia">
