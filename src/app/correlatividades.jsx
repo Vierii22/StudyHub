@@ -6,6 +6,7 @@ import { useStore, uid, toast, deriveCourseStatus, deriveEstado } from './store.
 import { Btn, Modal, Field, Seg, PageHead } from './ui.jsx';
 import { planAModelo, planesOfrecibles, norm } from './planes.js';
 import { CarreraResumen } from './carreraResumen.jsx';
+import '../correl.css';
 import { supabase } from '../supabase.js';
 
 /* estado de una materia de Facultad → estado base del plan */
@@ -276,9 +277,12 @@ const CarreraModal = ({ tiene, onClose, onPick }) => {
   );
 };
 
-const Correlatividades = () => {
+const Correlatividades = ({ onBack }) => {
   const [data, set] = useStore();
   const subjects = data.plan.subjects;
+  const [vista, setVista] = React.useState(subjects.length ? "cursar" : "mapa");
+  const car = data.plan?.carrera;
+  const carreraNombre = car ? [car.carrera, car.sigla].filter(Boolean).join(" · ") : "Tu plan de estudios";
   const [modal, setModal] = React.useState(null);
   const [bulkOpen, setBulkOpen] = React.useState(false);
   const [linking, setLinking] = React.useState(null); /* { id, kind: 'cursar'|'final' } */
@@ -340,7 +344,7 @@ const Correlatividades = () => {
       const mapa = planAModelo(plan, estados);
       set(s => { s.plan.subjects = mapa; s.plan.carrera = { archivo: p.archivo, sigla: p.sigla, carrera: p.carrera, plan: p.plan, estado: p.estado }; });
       setCarreraOpen(false);
-      toast(`Cargué ${mapa.length} materias de ${p.carrera} ✓`);
+      setVista("cursar"); toast(`Cargué ${mapa.length} materias de ${p.carrera} ✓`);
     } catch (e) { toast("No pude cargar el plan. Probá de nuevo."); }
   };
 
@@ -383,16 +387,36 @@ const Correlatividades = () => {
   const linkingSubj = linking && subjects.find(x => x.id === linking.id);
 
   return (
-    <div className="page page-wide" style={{ display: "flex", flexDirection: "column", minHeight: "100%" }}>
-      <PageHead title="Plan de correlatividades" meta="BETA · lienzo con zoom — arrastrá y hacé scroll para acercar">
-        <Btn variant="secondary" icon="layers" onClick={() => setCarreraOpen(true)}>Mi carrera</Btn>
-        <Btn variant="secondary" icon="layers" onClick={importFromFacultad}>Traer de Facultad</Btn>
-        <Btn variant="secondary" icon="plus" onClick={() => setBulkOpen(true)}>Cargar varias</Btn>
-        <Btn variant="secondary" icon="flag" onClick={() => setAvisoOpen(true)}>Avisar un error</Btn>
-        <Btn variant="primary" icon="plus" onClick={() => setModal("new")}>Nueva materia</Btn>
-      </PageHead>
+    <div className="cx">
+      <div className="cx-manchas" aria-hidden="true"><i /><i /></div>
+      <div className="cx-volver">
+        <button type="button" onClick={onBack} aria-label="Volver"><Icon name="chevL" size={18} /></button>
+        <span>Tu carrera</span>
+      </div>
+      <div className="cx-tit">
+        <span>{carreraNombre}</span>
+        <h1>Correlativas</h1>
+      </div>
+      <div className="cx-tabs" role="tablist">
+        {[["cursar", "Qué podés cursar"], ["traba", "Qué te traba"], ["mapa", "Mapa"]].map(([id, l]) => (
+          <button key={id} type="button" role="tab" aria-selected={vista === id} className={vista === id ? "on" : ""} onClick={() => { setVista(id); setLinking(null); }}>{l}</button>
+        ))}
+      </div>
 
-      {linking && (
+      {vista !== "mapa" && subjects.length > 0 && <CarreraResumen materias={subjects} tab={vista} />}
+
+      {vista === "mapa" && subjects.length > 0 && (
+        <div className="cx-herr">
+          <button type="button" onClick={() => setCarreraOpen(true)}><Icon name="layers" size={15} />Mi carrera</button>
+          <button type="button" onClick={importFromFacultad}><Icon name="download" size={15} />Traer de Materias</button>
+          <button type="button" onClick={() => setBulkOpen(true)}><Icon name="list" size={15} />Cargar varias</button>
+          <button type="button" onClick={() => setAvisoOpen(true)}><Icon name="flag" size={15} />Avisar un error</button>
+          <button type="button" className="neg" onClick={() => setModal("new")}><Icon name="plus" size={15} />Nueva materia</button>
+        </div>
+      )}
+      {vista === "mapa" && subjects.length > 0 && <p className="cx-intro">Tocá una materia para marcar si la aprobaste o la estás cursando, y para cambiar sus correlativas. Arrastrá para moverte y usá la rueda o dos dedos para acercar.</p>}
+
+      {vista === "mapa" && linking && (
         <div className="plan-linkbar">
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", minWidth: 0 }}>
             <Icon name="space" size={16} />
@@ -411,20 +435,19 @@ const Correlatividades = () => {
         </div>
       )}
 
-      {!linking && <CarreraResumen materias={subjects} />}
 
       {subjects.length === 0 ? (
-        <div className="card" style={{ textAlign: "center", padding: 40 }}>
+        <div className="cx-card cx-vaciocard">
           <div className="h3" style={{ marginBottom: 8 }}>Todavía no cargaste tu plan</div>
-          <div className="small" style={{ marginBottom: 16, maxWidth: 420, marginLeft: "auto", marginRight: "auto" }}>Traé las materias que ya tenés en Facultad, cargá varias juntas, o agregá una por una. Después vinculás las correlativas tocándolas en el mapa.</div>
+          <div className="small" style={{ marginBottom: 16, maxWidth: 420, marginLeft: "auto", marginRight: "auto" }}>Traé las materias que ya tenés en Materias, cargá varias juntas, o agregá una por una. Después vinculás las correlativas tocándolas en el mapa.</div>
           <div className="row" style={{ gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
             <Btn variant="primary" icon="layers" onClick={() => setCarreraOpen(true)}>Elegir mi carrera</Btn>
-            <Btn variant="secondary" icon="layers" onClick={importFromFacultad}>Traer de Facultad</Btn>
+            <Btn variant="secondary" icon="layers" onClick={importFromFacultad}>Traer de Materias</Btn>
             <Btn variant="secondary" icon="plus" onClick={() => setBulkOpen(true)}>Cargar varias</Btn>
           </div>
         </div>
-      ) : (
-        <div className="card card-flush" style={{ flex: "1 0 520px", overflow: "hidden", position: "relative", minHeight: 520 }}>
+      ) : vista === "mapa" && (
+        <div className="cx-mapa">
           <TransformWrapper minScale={0.3} maxScale={2} initialScale={0.6} limitToBounds={false}>
             <TransformComponent wrapperStyle={{ width: "100%", height: "100%" }}>
               <div style={{ position: "relative", padding: 24 }}>

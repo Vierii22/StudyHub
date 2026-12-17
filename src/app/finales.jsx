@@ -1,7 +1,7 @@
 import React from 'react';
 import { Icon } from './icons.jsx';
+import '../correl.css';
 import { useStore, uid, toast, todayLocal, deriveEstado, resumenPromo, isSubjectDone, condicionPromo } from './store.jsx';
-import { PageHead } from './ui.jsx';
 import { norm, paraRendir } from './planes.js';
 
 /* ============================================================
@@ -36,8 +36,10 @@ function finalesQueDebes(data) {
   return out;
 }
 
+
 const Final = ({ f, data, set }) => {
   const [fecha, setFecha] = React.useState("");
+  const [abierto, setAbierto] = React.useState(false);
   const hoy = todayLocal();
   const titulo = `Final de ${f.name}`;
   const mesas = (data.events || []).filter((e) => e.title === titulo && e.date >= hoy).sort((a, b) => a.date.localeCompare(b.date));
@@ -52,86 +54,89 @@ const Final = ({ f, data, set }) => {
       if (!s.events) s.events = [];
       s.events.push({ id: uid(), title: titulo, date: fecha, day: Number(fecha.slice(8, 10)), time: "", kind: "parcial", important: true, subjectId: f.subject?.id || null, color: f.subject?.color || "#D9551F" });
     });
-    setFecha("");
+    setFecha(""); setAbierto(false);
     toast("Mesa anotada en el Calendario");
   };
   const quitar = (id) => set((s) => { s.events = (s.events || []).filter((e) => e.id !== id); });
   const regularHasta = (v) => set((s) => { const x = (s.subjects || []).find((m) => m.id === f.subject.id); if (x) x.regularHasta = v; });
 
   return (
-    <div className="fin-card">
-      <div className="fin-cab">
-        <span className="fin-punto" style={{ background: f.subject?.color || "var(--org)" }} />
-        <b>{f.name}</b>
-        {f.plan && (f.plan.puede
-          ? <span className="fin-chip fuerte">Podés rendir</span>
-          : <span className="fin-chip">Todavía no</span>)}
+    <div className="cx-card">
+      <div className="cab">
+        <div className="iz">
+          <b>{f.name}</b>
+          {f.subject
+            ? <label className="hasta">{hasta ? `Regular hasta ${new Date(hasta + "-15T12:00").toLocaleDateString("es-AR", { month: "short", year: "numeric" }).replace(".", "")}` : "¿Hasta cuándo es regular? Tocá para cargarlo"}
+                <input type="month" value={hasta} onChange={(e) => regularHasta(e.target.value)} onClick={(e) => { try { e.currentTarget.showPicker(); } catch {} }} aria-label={`Regular hasta (${f.name})`} /></label>
+            : <span className="hasta">Del mapa de correlativas</span>}
+        </div>
+        {faltan != null
+          ? <span className={`cx-badge ${faltan <= 8 ? "ya" : "lejos"}`}>{faltan < 0 ? "Vencida" : faltan === 0 ? "Vence este mes" : `Quedan ${faltan} ${faltan === 1 ? "mes" : "meses"}`}</span>
+          : f.plan && <span className={`cx-badge ${f.plan.puede ? "ya" : "lejos"}`}>{f.plan.puede ? "Podés rendir" : "Todavía no"}</span>}
       </div>
-      {f.plan && !f.plan.puede && (
-        <p className="fin-nota">Antes: {f.plan.falta.map((x) => `${x.name} (${x.req === "final" ? "aprobada" : "regular"})`).join(" · ")}</p>
-      )}
-      {f.subject && (
-        <label className="fin-campo">
-          <span>Regular hasta{faltan != null && <em className={faltan <= 8 ? "alerta" : ""}> · {faltan < 0 ? "vencida" : faltan === 0 ? "vence este mes" : `quedan ${faltan} meses`}</em>}</span>
-          <input type="month" value={hasta} onChange={(e) => regularHasta(e.target.value)} aria-label={`Regular hasta (${f.name})`} />
-        </label>
-      )}
-      {mesas.length > 0 && (
-        <div className="fin-mesas">
-          {mesas.map((m) => (
-            <span key={m.id} className="fin-mesa">{fechaCorta(m.date)}
-              <button type="button" onClick={() => quitar(m.id)} aria-label={`Sacar la mesa del ${fechaCorta(m.date)}`}><Icon name="x" size={12} /></button>
-            </span>
-          ))}
+      {f.plan && !f.plan.puede && <span className="hint">Antes tenés que tener: {f.plan.falta.map((x) => `${x.name} (${x.req === "final" ? "aprobada" : "regular"})`).join(" · ")}</span>}
+      <div className="mesas">
+        {mesas.map((m) => (
+          <span key={m.id} className="mesa on">✓ {fechaCorta(m.date)}
+            <button type="button" onClick={() => quitar(m.id)} aria-label={`Sacar la mesa del ${fechaCorta(m.date)}`}><Icon name="x" size={12} /></button>
+          </span>
+        ))}
+        {!abierto && <button type="button" className="mesa" onClick={() => setAbierto(true)}><Icon name="plus" size={13} />{mesas.length ? "Otra mesa" : "Anotar una mesa"}</button>}
+      </div>
+      {abierto && (
+        <div className="anotar">
+          <input type="date" value={fecha} min={hoy} onChange={(e) => setFecha(e.target.value)} aria-label={`Fecha de mesa de ${f.name}`} autoFocus />
+          <button type="button" className="si" onClick={anotar} disabled={!fecha}>Anotar</button>
+          <button type="button" onClick={() => { setAbierto(false); setFecha(""); }}>Cancelar</button>
         </div>
       )}
-      <div className="fin-anotar">
-        <input type="date" value={fecha} min={hoy} onChange={(e) => setFecha(e.target.value)} aria-label={`Fecha de mesa de ${f.name}`} />
-        <button type="button" onClick={anotar} disabled={!fecha}>Anotar mesa</button>
-      </div>
     </div>
   );
 };
 
-const Finales = ({ onNav, onOpenSubject }) => {
+const Finales = ({ onOpenSubject, onBack }) => {
   const [data, set] = useStore();
   const debes = finalesQueDebes(data);
   const cursando = (data.subjects || []).filter((s) => !isSubjectDone(s) && deriveEstado(s) !== "regular");
   const { ok, de } = resumenPromo(cursando); /* cuenta lo mismo que se lista */
+  const prox = (data.events || []).filter((e) => /^Final de /.test(e.title || "") && e.date >= todayLocal()).sort((a, b) => a.date.localeCompare(b.date))[0];
 
   return (
-    <div className="page page-cozy">
-      <PageHead title="Finales y condición" meta="Lo que te queda rendir y cómo venís">
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNav("correlatividades")}>Correlativas</button>
-      </PageHead>
+    <div className="cx">
+      <div className="cx-manchas" aria-hidden="true"><i /><i /></div>
+      <div className="cx-volver">
+        <button type="button" onClick={onBack} aria-label="Volver"><Icon name="chevL" size={18} /></button>
+        <span>Tu carrera</span>
+      </div>
+      <div className="cx-tit">
+        <span>{prox ? `Próxima mesa: ${fechaCorta(prox.date)}` : debes.length ? `${debes.length} ${debes.length === 1 ? "final pendiente" : "finales pendientes"}` : "Lo que te queda rendir y cómo venís"}</span>
+        <h1>Finales y condición</h1>
+      </div>
 
-      <div className="fin-cols">
+      <div className="cx-dos">
         <section>
-          <h2 className="fin-h">Finales que debés {debes.length > 0 && <span>{debes.length}</span>}</h2>
-          <p className="fin-sub">Materias regulares: ya cursaste, falta rendir.</p>
-          {debes.length === 0 && <div className="fin-vacio">No tenés finales pendientes. Cuando una materia quede regular aparece acá.</div>}
-          {debes.map((f) => <Final key={f.key} f={f} data={data} set={set} />)}
-          {debes.length > 0 && <p className="fin-nota">Cada facultad tiene su plazo de regularidad: confirmalo en la tuya.</p>}
+          <div className="cx-sec"><b>Finales que debés</b><span>Materias regulares: ya cursaste, falta rendir.</span></div>
+          {debes.length === 0 && <p className="cx-vacio">No tenés finales pendientes. Cuando una materia quede regular aparece acá.</p>}
+          <div className="cx-lista">{debes.map((f) => <Final key={f.key} f={f} data={data} set={set} />)}</div>
         </section>
 
         <section>
-          <h2 className="fin-h">Cómo venís este cuatrimestre</h2>
-          <p className="fin-sub">{de ? `${ok} de ${de} van para promoción, según tus notas de Progreso.` : "Según tus notas de Progreso."}</p>
-          {cursando.length === 0 && <div className="fin-vacio">No hay materias en curso.</div>}
+          <div className="cx-sec"><b>Cómo venís este cuatrimestre</b><span>{de ? `${ok} de ${de} van para promoción, según tus notas de Progreso.` : "Según tus notas de Progreso."}</span></div>
+          {cursando.length === 0 && <p className="cx-vacio">No hay materias en curso.</p>}
           {cursando.length > 0 && (
-            <div className="fin-card">
+            <div className="cx-cond">
               {cursando.map((s) => {
                 const c = condicionPromo(s);
                 return (
-                  <button key={s.id} type="button" className="fin-fila" onClick={() => onOpenSubject?.(s.id)}>
-                    <span className="fin-punto" style={{ background: s.color || "var(--org)" }} />
-                    <span className="fin-nombre">{s.name}</span>
-                    <span className={`fin-chip${c.k === "va" || c.k === "promo" ? " fuerte" : ""}`}>{c.l}</span>
+                  <button key={s.id} type="button" onClick={() => onOpenSubject?.(s.id)}>
+                    <span className="n"><i style={{ background: s.color || "var(--acc)" }} />{s.name}</span>
+                    <span className={`cx-badge ${c.k === "va" || c.k === "promo" ? "ya" : c.k === "final" ? "neg" : "regularizando"}`}>{c.l}</span>
                   </button>
                 );
               })}
             </div>
           )}
+          <p className="cx-pie">Si regularizás una materia, normalmente tenés unos 3 años para rendir el final. Cada facultad tiene su plazo: confirmalo en la tuya.</p>
         </section>
       </div>
     </div>

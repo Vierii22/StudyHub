@@ -103,8 +103,8 @@ function QAApp() {
       case "chat":       return <ChatIA />;
       case "ocio":       return <Ocio />;
       case "notas":      return <Notas onNav={nav} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
-      case "correlatividades": return <Correlatividades />;
-      case "finales":    return <Finales onNav={nav} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
+      case "correlatividades": return <Correlatividades onBack={() => nav("config")} />;
+      case "finales":    return <Finales onNav={nav} onBack={() => nav("config")} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
       case "ayuda":      return <Ayuda />;
       case "config":     return <ConfigSection onLogout={() => {}} onNav={nav} />;
       default: return <Dashboard onNav={nav} onMenu={() => nav("config")} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;

@@ -267,7 +267,9 @@ function App() {
     } catch {}
   }, [section, installRoute, diaPlan]);
 
+  const prevSec = React.useRef("dashboard"); /* para el botón "volver" de las subpáginas */
   const nav = (s) => {
+    if (s !== section) prevSec.current = section;
     /* "armar-hoy" = Planear mañana abierto en el día de hoy */
     if (s === "planner") s = "calendario"; /* "Ver la semana": la semana vive en el Calendario */
     if (s === "armar-hoy" || s === "manana") { setDiaPlan(s === "armar-hoy" ? "hoy" : "manana"); s = "manana"; }
@@ -322,8 +324,8 @@ function App() {
     switch (section) {
       case "dashboard":  return <Dashboard onNav={nav} onMenu={() => nav("config")} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
       case "facultad":   return <Materias onOpenSubject={setOpenSubject} onNav={nav} />;
-      case "correlatividades": return <Correlatividades />;
-      case "finales":    return <Finales onNav={nav} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
+      case "correlatividades": return <Correlatividades onBack={() => nav(prevSec.current || "config")} />;
+      case "finales":    return <Finales onNav={nav} onBack={() => nav(prevSec.current || "config")} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
       case "ayuda":      return <Ayuda />;
       case "tareas":     return <Tareas   onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} autoNew={new URLSearchParams(window.location.search).get("action") === "new"} />;
       case "calendario": return <Calendario onOpenSubjectPlanner={openSubjectPlanner} />;
