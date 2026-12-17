@@ -22,8 +22,8 @@ const { useState, useEffect, useRef } = React;
 
 /* Cada sección se baja recién cuando se entra (antes todo venía en un solo paquete de 716 KB). */
 const lazyNamed = (loader, name) => React.lazy(() => loader().then(m => ({ default: m[name] })));
-const Facultad         = lazyNamed(() => import('./facultad.jsx'), 'Facultad');
-const SubjectView      = lazyNamed(() => import('./facultad2.jsx'), 'SubjectView');
+const Materias         = lazyNamed(() => import('./materias.jsx'), 'Materias');
+const SubjectView      = lazyNamed(() => import('./materia.jsx'), 'SubjectView');
 const Tareas           = lazyNamed(() => import('./tareas.jsx'), 'Tareas');
 const Calendario       = lazyNamed(() => import('./calendario.jsx'), 'Calendario');
 const Planificar       = lazyNamed(() => import('./planificar.jsx'), 'Planificar');
@@ -318,10 +318,10 @@ function App() {
   /* ── renderizado de sección ────────────────────────── */
   const render = () => {
     if (section === "facultad" && openSubject)
-      return <SubjectView subjectId={openSubject} onBack={() => setOpenSubject(null)} autoOpenPlanner={autoPlanner} onPlannerConsumed={() => setAutoPlanner(false)} onVerNotas={() => nav("notas")} />;
+      return <SubjectView subjectId={openSubject} onBack={() => setOpenSubject(null)} autoOpenPlanner={autoPlanner} onPlannerConsumed={() => setAutoPlanner(false)} onVerNotas={() => nav("notas")} onNav={nav} />;
     switch (section) {
       case "dashboard":  return <Dashboard onNav={nav} onMenu={() => nav("config")} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
-      case "facultad":   return <Facultad onOpenSubject={setOpenSubject} onNav={nav} />;
+      case "facultad":   return <Materias onOpenSubject={setOpenSubject} onNav={nav} />;
       case "correlatividades": return <Correlatividades />;
       case "finales":    return <Finales onNav={nav} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
       case "ayuda":      return <Ayuda />;

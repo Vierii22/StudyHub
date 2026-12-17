@@ -9,8 +9,8 @@ import ReactDOM from 'react-dom/client';
 import { Store, useStore, uid, ToastHost } from './app/store.jsx';
 import { HubbyChatFab } from './app/ui.jsx';
 import { Dashboard } from './app/dashboard2.jsx';
-import { Facultad } from './app/facultad.jsx';
-import { SubjectView } from './app/facultad2.jsx';
+import { Materias } from './app/materias.jsx';
+import { SubjectView } from './app/materia.jsx';
 import { Tareas } from './app/tareas.jsx';
 import { Calendario } from './app/calendario.jsx';
 import { ChatIA } from './app/chat.jsx';
@@ -90,10 +90,10 @@ function QAApp() {
 
   const render = () => {
     if (section === "facultad" && openSubject)
-      return <SubjectView subjectId={openSubject} onBack={() => setOpenSubject(null)} autoOpenPlanner={false} onPlannerConsumed={() => {}} onVerNotas={() => nav("notas")} />;
+      return <SubjectView subjectId={openSubject} onBack={() => setOpenSubject(null)} autoOpenPlanner={false} onPlannerConsumed={() => {}} onVerNotas={() => nav("notas")} onNav={nav} />;
     switch (section) {
       case "dashboard":  return <Dashboard onNav={nav} onMenu={() => nav("config")} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
-      case "facultad":   return <Facultad onOpenSubject={setOpenSubject} onNav={nav} />;
+      case "facultad":   return <Materias onOpenSubject={setOpenSubject} onNav={nav} />;
       case "tareas":     return <Tareas onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} autoNew={false} />;
       case "calendario": return <Calendario onOpenSubjectPlanner={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
       case "manana":     return <Planificar diaInicial={new URLSearchParams(location.search).get("dia") === "manana" ? "manana" : "hoy"} onBack={() => nav("dashboard")} />;
