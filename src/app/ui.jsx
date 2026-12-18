@@ -139,6 +139,14 @@ const MobileMenu = ({ open, section, onNav, onClose }) => {
 };
 
 /* ---------- PAGE HEAD ---------- */
+/* botón "volver" de las subpáginas en el celu (en la PC está el menú del costado) */
+const VolverBar = ({ onBack, label = "Volver" }) => (
+  <div className="volver-bar">
+    <button type="button" onClick={onBack} aria-label="Volver"><Icon name="chevL" size={18} /></button>
+    <span>{label}</span>
+  </div>
+);
+
 const PageHead = ({ title, meta, children }) => (
   <div className="toolbar">
     <div className="t-title">{title}</div>
@@ -284,7 +292,7 @@ const HubbyChatFab = ({ section, onNav }) => {
   );
 };
 
-export {
+export { VolverBar, 
   TerminalCorners, Btn, Chip, MonoLabel, Hubby, HubbyChatFab,
   Header, MobileMenu, PageHead, Seg, Field,
   Modal, Toggle, Empty, SubjectDot, DatePicker,

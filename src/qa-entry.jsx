@@ -7,7 +7,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 
 import { Store, useStore, uid, ToastHost } from './app/store.jsx';
-import { HubbyChatFab } from './app/ui.jsx';
+import { HubbyChatFab, VolverBar } from './app/ui.jsx';
 import { Dashboard } from './app/dashboard2.jsx';
 import { Materias } from './app/materias.jsx';
 import { SubjectView } from './app/materia.jsx';
@@ -90,7 +90,7 @@ function QAApp() {
 
   const render = () => {
     if (section === "facultad" && openSubject)
-      return <SubjectView subjectId={openSubject} onBack={() => setOpenSubject(null)} autoOpenPlanner={false} onPlannerConsumed={() => {}} onVerNotas={() => nav("notas")} onNav={nav} />;
+      return <SubjectView subjectId={openSubject} onBack={() => setOpenSubject(null)} onVerNotas={() => nav("notas")} onNav={nav} />;
     switch (section) {
       case "dashboard":  return <Dashboard onNav={nav} onMenu={() => nav("config")} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
       case "facultad":   return <Materias onOpenSubject={setOpenSubject} onNav={nav} />;
@@ -101,11 +101,11 @@ function QAApp() {
       case "acceso": return <Acceso onEnter={() => nav("dashboard")} />;
       case "confirmar": return <Acceso inicial="confirmar" emailInicial="vos@mail.com" />;
       case "chat":       return <ChatIA />;
-      case "ocio":       return <Ocio />;
+      case "ocio":       return <><VolverBar onBack={() => nav("config")} /><Ocio /></>;
       case "notas":      return <Notas onNav={nav} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
       case "correlatividades": return <Correlatividades onBack={() => nav("config")} />;
       case "finales":    return <Finales onNav={nav} onBack={() => nav("config")} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
-      case "ayuda":      return <Ayuda />;
+      case "ayuda":      return <><VolverBar onBack={() => nav("config")} /><Ayuda /></>;
       case "config":     return <ConfigSection onLogout={() => {}} onNav={nav} />;
       default: return <Dashboard onNav={nav} onMenu={() => nav("config")} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
     }

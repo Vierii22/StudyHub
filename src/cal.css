@@ -121,7 +121,6 @@
 .cl-mes.pc .ch.estudio{ background:color-mix(in oklch, var(--c) 18%, #FFFFFF); }
 .cl-mes.pc .ch.clase{ background:transparent; padding-left:4px; opacity:.7; }
 .cl-mes.pc .mas{ font-size:11px; font-weight:700; opacity:.5; padding-left:4px; }
-.cl-semana-pc{ margin-top:14px; }
 .cl.pc .cl-anio{ margin:14px 0 0; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
 .cl.pc .cl-anio .g i{ height:18px; font-size:10px; border-radius:9px; }
 .cl.pc .cl-anio .mini b{ font-size:14px; }

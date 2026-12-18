@@ -3,7 +3,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { Icon } from './icons.jsx';
 import { Store, useStore, toast, ToastHost, ACCENTS } from './store.jsx';
-import { HubbyChatFab } from './ui.jsx';
+import { HubbyChatFab, VolverBar } from './ui.jsx';
 import { Bienvenida } from './bienvenida.jsx';
 import { Acceso } from './acceso.jsx';
 import { Dashboard } from './dashboard2.jsx';
@@ -118,7 +118,6 @@ function App() {
   const [openSubject, setOpenSubject] = useState(null);
   /* "Planear mañana" puede abrirse en hoy o mañana (el aviso de la mañana lleva a hoy) */
   const [diaPlan, setDiaPlan] = useState(() => new URLSearchParams(window.location.search).get("dia") === "hoy" ? "hoy" : "manana");
-  const [autoPlanner, setAutoPlanner] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   /* studyhub.com.ar/instalar (o /descargar): link para compartir que abre directo
      la pantalla de instalación, sin importar si hay sesión. Si ya se abrió como
@@ -279,7 +278,7 @@ function App() {
       setOpenSubject(null); setSection(s);
     }
   };
-  const openSubjectPlanner = (id) => { setSection("facultad"); setOpenSubject(id); setAutoPlanner(true); };
+  const openSubjectPlanner = (id) => { setSection("facultad"); setOpenSubject(id); }; /* el Calendario abre la materia de un bloque de estudio o de una clase */
   const logout    = ()     => {
     const sb = supabase;
     if (sb) sb.auth.signOut();
@@ -320,18 +319,18 @@ function App() {
   /* ── renderizado de sección ────────────────────────── */
   const render = () => {
     if (section === "facultad" && openSubject)
-      return <SubjectView subjectId={openSubject} onBack={() => setOpenSubject(null)} autoOpenPlanner={autoPlanner} onPlannerConsumed={() => setAutoPlanner(false)} onVerNotas={() => nav("notas")} onNav={nav} />;
+      return <SubjectView subjectId={openSubject} onBack={() => setOpenSubject(null)} onVerNotas={() => nav("notas")} onNav={nav} />;
     switch (section) {
       case "dashboard":  return <Dashboard onNav={nav} onMenu={() => nav("config")} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
       case "facultad":   return <Materias onOpenSubject={setOpenSubject} onNav={nav} />;
       case "correlatividades": return <Correlatividades onBack={() => nav(prevSec.current || "config")} />;
       case "finales":    return <Finales onNav={nav} onBack={() => nav(prevSec.current || "config")} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
-      case "ayuda":      return <Ayuda />;
+      case "ayuda":      return <><VolverBar onBack={() => nav(prevSec.current || "config")} /><Ayuda /></>;
       case "tareas":     return <Tareas   onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} autoNew={new URLSearchParams(window.location.search).get("action") === "new"} />;
       case "calendario": return <Calendario onOpenSubjectPlanner={openSubjectPlanner} />;
       case "manana":     return <Planificar key={diaPlan} diaInicial={diaPlan} onBack={() => nav("dashboard")} />;
       case "chat":       return <ChatIA />;
-      case "ocio":       return <Ocio />;
+      case "ocio":       return <><VolverBar onBack={() => nav(prevSec.current || "config")} /><Ocio /></>;
       case "notas":      return <Notas onNav={nav} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;
       case "config":     return <ConfigSection onLogout={logout} onNav={nav} />;
       default: return <Dashboard onNav={nav} onMenu={() => nav("config")} onOpenSubject={(id) => { setSection("facultad"); setOpenSubject(id); }} />;

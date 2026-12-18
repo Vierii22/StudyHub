@@ -195,57 +195,9 @@
 }
 
 /* ══════════ CORRELATIVAS: resumen (app/carreraResumen.jsx) ══════════ */
-.cr{ margin-bottom:16px; padding:14px; border-radius:24px; background:var(--glass); box-shadow:inset 0 0 0 1px rgba(255,255,255,.9), var(--shadow); }
-.cr-tabs{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
-.cr button{ font-family:inherit; cursor:pointer; border:none; color:var(--tx-1); }
-.cr-tabs button, .cr-elegir button{ min-height:36px; padding:0 14px; border-radius:18px; font-size:13px; font-weight:700; background:var(--field); }
-.cr-tabs button.on, .cr-elegir button.on{ background:var(--ink); color:var(--on-ink); }
-.cr-lista{ display:grid; gap:8px; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); }
-.cr-item{ padding:12px 14px; border-radius:18px; background:var(--card); }
-.cr-cab{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; }
-.cr-cab b{ font-size:14.5px; font-weight:800; }
-.cr-chip{ padding:4px 9px; border-radius:12px; font-size:11.5px; font-weight:800; background:var(--field); color:var(--tx-2); }
-.cr-chip.ya{ background:var(--ink); color:var(--on-ink); }
-.cr-chip.regularizando, .cr-chip.aprobando{ background:var(--org-bg); color:var(--org-deep); }
-.cr-reqs{ margin-top:8px; display:flex; flex-wrap:wrap; gap:5px; }
-.cr-reqs span{ padding:3px 8px; border-radius:11px; font-size:12px; font-weight:600; background:var(--field); color:var(--tx-2); }
-.cr .cr-mas{ margin-top:8px; background:none; font-size:13px; font-weight:700; color:var(--org-deep); min-height:36px; }
-.cr-vacio{ margin:4px 2px; font-size:13.5px; color:var(--tx-2); }
-.cr-elegir{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
-.cr-titulo{ display:block; font-size:15px; font-weight:800; margin-bottom:4px; }
-.cr-traba{ display:flex; align-items:center; gap:12px; padding-top:9px; padding-bottom:9px; border-top:1px solid var(--line); }
-.cr-traba i{ width:9px; height:9px; border-radius:5px; background:var(--acc); flex:0 0 auto; }
-.cr-traba b{ display:block; font-size:14px; }
-.cr-traba small{ display:block; font-size:12.5px; color:var(--tx-2); }
 
 /* ══════════ FINALES (app/finales.jsx) ══════════ */
-.fin-cols{ display:grid; gap:24px; grid-template-columns:minmax(0,1fr); }
 @media(min-width:961px){ .fin-cols{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; } }
-.fin-h{ margin:0; font-size:19px; font-weight:800; letter-spacing:-.02em; display:flex; align-items:center; gap:8px; }
-.fin-h span{ min-width:24px; height:24px; padding:0 7px; box-sizing:border-box; border-radius:12px; background:var(--ink); color:var(--on-ink); font-size:12px; display:inline-flex; align-items:center; justify-content:center; }
-.fin-sub{ margin:3px 0 12px; font-size:13.5px; color:var(--tx-2); }
-.fin-card{ margin-bottom:10px; padding:14px 16px; border-radius:22px; background:var(--glass); box-shadow:inset 0 0 0 1px rgba(255,255,255,.9), var(--shadow); }
-.fin-vacio{ padding:18px; border-radius:22px; border:2px dashed var(--line-2); font-size:13.5px; color:var(--tx-2); }
-.fin-cab{ display:flex; align-items:center; gap:9px; }
-.fin-cab b{ flex:1; min-width:0; font-size:15.5px; font-weight:800; }
-.fin-punto{ width:10px; height:10px; border-radius:5px; flex:0 0 auto; }
-.fin-chip{ flex:0 0 auto; padding:4px 9px; border-radius:12px; font-size:11.5px; font-weight:800; background:var(--field); color:var(--tx-2); }
-.fin-chip.fuerte{ background:var(--ink); color:var(--on-ink); }
-.fin-nota{ margin:8px 0 0; font-size:12.5px; line-height:1.45; color:var(--tx-2); }
-.fin-campo{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:10px; font-size:13px; font-weight:700; }
-.fin-campo em{ font-style:normal; font-weight:600; color:var(--tx-2); }
-.fin-campo em.alerta{ color:var(--org-deep); font-weight:800; }
-.fin-campo input, .fin-anotar input{ min-height:38px; padding:0 10px; border:none; border-radius:12px; background:var(--field); font-family:inherit; font-size:16px; color:var(--tx-1); min-width:0; }
-.fin-mesas{ margin-top:10px; display:flex; flex-wrap:wrap; gap:6px; }
-.fin-mesa{ display:inline-flex; align-items:center; gap:4px; height:32px; padding:0 4px 0 12px; border-radius:16px; background:var(--ink); color:var(--on-ink); font-size:12.5px; font-weight:700; }
-.fin-mesa button{ width:24px; height:24px; min-height:24px; border:none; border-radius:12px; background:rgba(255,255,255,.16); color:inherit; display:grid; place-items:center; cursor:pointer; padding:0; }
-.fin-anotar{ margin-top:10px; display:flex; gap:8px; }
-.fin-anotar input{ flex:1; }
-.fin-anotar button{ min-height:38px; padding:0 14px; border:none; border-radius:19px; background:var(--ink); color:var(--on-ink); font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; }
-.fin-anotar button:disabled{ opacity:.25; cursor:default; }
-.fin-fila{ width:100%; display:flex; align-items:center; gap:10px; min-height:46px; padding:0; border:none; border-bottom:1px solid var(--line); background:none; font-family:inherit; color:var(--tx-1); text-align:left; cursor:pointer; }
-.fin-fila:last-child{ border-bottom:none; }
-.fin-nombre{ flex:1; min-width:0; font-size:14.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
 /* ══════════ AYUDA y BORRAR CUENTA ══════════ */
 .ayuda-item{ margin-bottom:8px; border-radius:20px; background:var(--glass); box-shadow:inset 0 0 0 1px rgba(255,255,255,.9), var(--shadow); }
@@ -329,35 +281,8 @@
 .es-fin p{ margin:0 0 18px; font-size:14px; color:var(--tx-2); }
 
 /* ══════════ CALENDARIO: mes + hoja del día (app/calendario.jsx) ══════════ */
-.cal-filtros{ display:flex; gap:6px; overflow-x:auto; padding:2px 0 12px; scrollbar-width:none; }
-.cal-filtros::-webkit-scrollbar{ display:none; }
-.cal-filtros button{ flex:0 0 auto; min-height:36px; padding:0 14px; border:none; border-radius:18px; background:rgba(255,255,255,.75); box-shadow:inset 0 0 0 1px rgba(255,255,255,.9); font-family:inherit; font-size:13px; font-weight:700; color:var(--tx-1); cursor:pointer; }
-.cal-filtros button.on{ background:var(--ink); color:var(--on-ink); box-shadow:none; }
 .mes{ display:grid; gap:20px; grid-template-columns:minmax(0,1fr); }
 @media(min-width:961px){ .mes{ grid-template-columns:minmax(0,7fr) minmax(300px,5fr); align-items:start; } }
-.mes-grilla{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; padding:12px 8px; border-radius:26px; background:var(--glass); box-shadow:inset 0 0 0 1px rgba(255,255,255,.9), var(--shadow); }
-.mes-dow{ text-align:center; font-size:11px; font-weight:800; color:var(--tx-3); padding-bottom:6px; }
-.mes-dia{ display:flex; flex-direction:column; align-items:center; gap:4px; min-height:54px; padding:5px 0; border:none; border-radius:16px; background:none; font-family:inherit; color:var(--tx-1); cursor:pointer; }
-.mes-dia.sel{ background:var(--org-bg); }
-.mes-dia .num{ width:30px; height:30px; border-radius:15px; display:grid; place-items:center; font-size:13.5px; font-weight:700; font-variant-numeric:tabular-nums; }
-.mes-dia.hoy .num{ background:var(--ink); color:var(--on-ink); }
-.mes-dia .puntos{ display:flex; gap:3px; height:6px; }
-.mes-dia .puntos i{ width:5px; height:5px; border-radius:3px; }
-.mes-hoja{ min-width:0; display:flex; flex-direction:column; gap:8px; }
-.mes-hoja-cab{ display:flex; align-items:center; gap:10px; }
-.mes-hoja-cab h2{ margin:0; font-size:20px; font-weight:800; letter-spacing:-.03em; text-transform:capitalize; }
-.mes-hoja-cab > span{ margin-left:auto; font-size:13px; font-weight:600; color:var(--tx-2); }
-.mes-hoja-cab button{ width:36px; height:36px; flex:0 0 auto; border:none; border-radius:18px; display:grid; place-items:center; background:var(--ink); color:var(--on-ink); cursor:pointer; }
-.mes-vacio{ padding:18px; border-radius:20px; border:2px dashed var(--line-2); font-size:13.5px; color:var(--tx-2); }
-.mes-ev{ width:100%; display:flex; align-items:center; gap:12px; padding:12px 14px; border:none; border-radius:20px; background:var(--glass); box-shadow:inset 0 0 0 1px rgba(255,255,255,.9), var(--shadow); font-family:inherit; color:var(--tx-1); text-align:left; cursor:pointer; }
-.mes-ev .hora{ width:42px; flex:0 0 auto; font-size:13px; font-weight:800; color:var(--tx-2); font-variant-numeric:tabular-nums; }
-.mes-ev .barra{ width:4px; align-self:stretch; border-radius:2px; flex:0 0 auto; }
-.mes-ev .tx{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
-.mes-ev b{ font-size:14.5px; font-weight:800; overflow-wrap:anywhere; }
-.mes-ev small{ font-size:12.5px; color:var(--tx-2); }
-.mes-ev .tipo{ flex:0 0 auto; padding:4px 9px; border-radius:12px; font-size:11.5px; font-weight:800; background:var(--field); }
-.mes-ev .tipo.estudio{ background:var(--org-bg); color:var(--org-deep); }
-.mes-ev .tipo.parcial{ background:var(--ink); color:var(--on-ink); }
 
 /* ══════════ INICIO EN LA PC: tablero como "PC Inicio v3" (encabezado · anotar + lo que sigue · tu día + sin hora) ══════════ */
 .ini-asis{ display:contents; }

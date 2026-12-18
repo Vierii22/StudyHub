@@ -3,7 +3,6 @@ import '../materia.css';
 import { Icon } from './icons.jsx';
 import { useStore, uid, toast, todayLocal, COLORS } from './store.jsx';
 import { SubjectModal, SubjectFiles } from './facultad.jsx';
-import { StudyPlanner } from './facultad2.jsx';
 import { condicionPromo, deriveEstado } from './notasLogic.js';
 import { Estudio } from './estudio.jsx';
 
@@ -106,12 +105,11 @@ const TemaHoja = ({ subject, tema, unidad, onUpdate, onClose }) => {
   );
 };
 
-const SubjectView = ({ subjectId, onBack, autoOpenPlanner, onPlannerConsumed, onVerNotas, onNav }) => {
+const SubjectView = ({ subjectId, onBack, onVerNotas, onNav }) => {
   const [data, set] = useStore();
   const s = (data.subjects || []).find((x) => x.id === subjectId);
   const [editar, setEditar] = React.useState(false);
   const [colorAbierto, setColorAbierto] = React.useState(false);
-  const [planner, setPlanner] = React.useState(false);
   const [estudiando, setEstudiando] = React.useState(false);
   const [nuevaTarea, setNuevaTarea] = React.useState("");
   const [addPar, setAddPar] = React.useState(false);
@@ -128,7 +126,6 @@ const SubjectView = ({ subjectId, onBack, autoOpenPlanner, onPlannerConsumed, on
   const [compacto, setCompacto] = React.useState(false);
   const cerrarEstudio = React.useCallback(() => setEstudiando(false), []);
 
-  React.useEffect(() => { if (autoOpenPlanner) { setPlanner(true); onPlannerConsumed && onPlannerConsumed(); } }, [autoOpenPlanner]);
   React.useEffect(() => {
     const sc = document.querySelector(".scroll") || document.querySelector(".main") || window;
     const f = () => setCompacto(((sc === window ? window.scrollY : sc.scrollTop) || 0) > 220);
@@ -150,7 +147,6 @@ const SubjectView = ({ subjectId, onBack, autoOpenPlanner, onPlannerConsumed, on
   }, [subjectId, data.subjects]);
 
   if (!s) return null;
-  if (planner) return <StudyPlanner subject={s} onBack={() => setPlanner(false)} onChangePlan={(v) => set((st) => { st.subjects.find((x) => x.id === subjectId).studyPlan = v; })} />;
 
   const hoy = todayLocal();
   const L = s.lists || {};

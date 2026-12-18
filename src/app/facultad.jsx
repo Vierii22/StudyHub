@@ -9,7 +9,6 @@ import { FILES_BUCKET, FILE_MAX_MB, uploadToStorage, signedUrlFor } from './stor
 /* ============================================================
    FACULTAD — grid de materias + vista interna (pizarrón / widgets)
    ============================================================ */
-const SWATCH_COLORS = COLORS;
 
 /* ---------- helpers de archivos ---------- */
 const fmtBytes = (b) => b < 1024 ? b + " B" : b < 1048576 ? (b / 1024).toFixed(0) + " KB" : (b / 1048576).toFixed(1) + " MB";
@@ -252,97 +251,4 @@ const SubjectModal = ({ subject, preset, onClose }) => {
 };
 
 /* ---------- Card de materia (grid, editorial) ---------- */
-const DIAS_ABR = { lun: "Lun", mar: "Mar", mie: "Mié", mié: "Mié", jue: "Jue", vie: "Vie", sab: "Sáb", sáb: "Sáb", dom: "Dom" };
-const diasDe = (s) => {
-  const ds = [...new Set((s.schedule || []).map(r => DIAS_ABR[String(r?.day || "").toLowerCase()]).filter(Boolean))];
-  return ds.length > 1 ? ds.slice(0, -1).join(", ") + " y " + ds[ds.length - 1] : ds[0] || "";
-};
-
-const SubjectGridCard = ({ s, idx, onOpen, onEdit, onDelete }) => {
-  const num = String(idx + 1).padStart(2, "0");
-  const estado = deriveEstado(s);
-  const terminada = estado === "aprobada" || estado === "promocionada";
-  const promedio = terminada ? subjectPromedio(s) : null;
-  const ts = s.lists?.temas || [];
-  const pct = terminada ? 100 : ts.length ? Math.round(ts.filter(t => t.estudiado).length / ts.length * 100) : 0;
-  const dias = diasDe(s);
-  const estadoTxt = terminada ? (estado === "promocionada" ? "Promocionada" : "Aprobada") : "Cursando";
-  return (
-    <div className={`subj-ed${terminada ? " subj-ed-done" : ""}`} onClick={onOpen} role="button" tabIndex={0}
-      onKeyDown={e => { if (e.key === "Enter") onOpen(); }}>
-      <div className="row between" style={{ marginBottom: 12, gap: 10 }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 700, color: "var(--tx-2)", whiteSpace: "nowrap", minWidth: 0 }}>
-          <span style={{ width: 8, height: 8, borderRadius: "50%", background: s.color, flex: "0 0 auto" }}></span>
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{estadoTxt}{terminada && promedio != null ? ` · ${promedio}` : dias ? ` · ${dias}` : ""}</span>
-        </span>
-        <span style={{ width: 36, height: 36, borderRadius: 18, background: "var(--ink)", color: "var(--on-ink, #fff)", display: "grid", placeItems: "center", flex: "0 0 auto" }}><Icon name="arrowR" size={15} /></span>
-      </div>
-      <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-.03em", color: "var(--ink)", lineHeight: 1.08, marginBottom: 12 }}>{s.name}</div>
-      {(ts.length > 0 || terminada) && (
-      <div className="row" style={{ gap: 10 }}>
-        <div style={{ flex: 1, height: 5, borderRadius: 3, background: "var(--line)", overflow: "hidden" }}><div style={{ width: `${pct}%`, height: "100%", background: "var(--acc)", borderRadius: 3 }} /></div>
-        <span style={{ fontSize: 13, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{pct}%</span>
-      </div>
-      )}
-      <div style={{ fontSize: 13, color: "var(--tx-2)", fontWeight: 600, minHeight: 18, marginTop: 10 }}>
-        {s.next || "Sin eventos próximos"}
-      </div>
-      <div className="row" style={{ gap: 4, borderTop: "1px solid var(--line)", paddingTop: 10, marginTop: 12 }}>
-        <div className="icon-btn" style={{ width: 32, height: 32 }} title="Editar" onClick={e => { e.stopPropagation(); onEdit(); }}><Icon name="edit" size={14} /></div>
-        <div className="icon-btn" style={{ width: 32, height: 32 }} title="Eliminar" onClick={e => { e.stopPropagation(); onDelete(); }}><Icon name="trash" size={14} /></div>
-      </div>
-    </div>
-  );
-};
-
-const Facultad = ({ onOpenSubject, onNav }) => {
-  const [data, set] = useStore();
-  const [modal, setModal] = React.useState(null); // 'new' | subject
-  const subjects = data.subjects || [];
-  const activas     = subjects.filter(s => !isSubjectDone(s));
-  const terminadas  = subjects.filter(s =>  isSubjectDone(s));
-  const gridCols = { gridTemplateColumns: "repeat(auto-fill, minmax(300px,1fr))", gap: 16 };
-  const delSubject = (s) => { set(st => st.subjects = st.subjects.filter(x => x.id !== s.id)); toast("Materia eliminada"); };
-
-  return (
-    <div className="page page-cozy">
-      <PageHead title="Mis materias" meta={`${activas.length} en curso${terminadas.length ? ` · ${terminadas.length} terminada${terminadas.length !== 1 ? "s" : ""}` : ""}`}>
-        <button className="btn-soft" onClick={() => onNav && onNav("correlatividades")}><Icon name="space" size={14} /> Correlativas: qué puedo cursar</button>
-      </PageHead>
-      <div className="grid" style={gridCols}>
-        {activas.map((s, i) => (
-          <SubjectGridCard key={s.id} s={s} idx={i}
-            onOpen={() => onOpenSubject(s.id)}
-            onEdit={() => setModal(s)}
-            onDelete={() => delSubject(s)} />
-        ))}
-        <div className="subj-new" onClick={() => setModal("new")}>
-          <span style={{ width: 44, height: 44, borderRadius: 12, background: "var(--card)", border: "1px solid var(--line)", display: "grid", placeItems: "center", color: "var(--org)", boxShadow: "0 2px 0 var(--step)" }}><Icon name="plus" size={20} /></span>
-          <span style={{ fontWeight: 600, fontSize: 14 }}>Nueva materia</span>
-        </div>
-      </div>
-
-      {terminadas.length > 0 && (
-        <div className="subj-done-sec">
-          <div className="subj-done-head">
-            <span className="mono" style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".1em", color: "var(--tx-3)" }}>TERMINADAS</span>
-            <span style={{ flex: 1, height: 1, background: "var(--line)" }} />
-            <span className="mono" style={{ fontSize: 11, color: "var(--tx-3)" }}>{terminadas.length}</span>
-          </div>
-          <div className="grid" style={gridCols}>
-            {terminadas.map((s, i) => (
-              <SubjectGridCard key={s.id} s={s} idx={i}
-                onOpen={() => onOpenSubject(s.id)}
-                onEdit={() => setModal(s)}
-                onDelete={() => delSubject(s)} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {modal && <SubjectModal subject={modal === "new" ? null : modal} onClose={() => setModal(null)} />}
-    </div>
-  );
-};
-
-export { Facultad, SubjectModal, SubjectFiles, downloadFile, fmtBytes, fileIcon };
+export { SubjectModal, SubjectFiles, downloadFile, fmtBytes, fileIcon };
