@@ -2,7 +2,8 @@ import React from 'react';
 
 import { Icon } from './icons.jsx';
 import { useStore, ChatStore, useChatStore } from './store.jsx';
-import { Btn, PageHead, Hubby } from './ui.jsx';
+import { Hubby } from './ui.jsx';
+import '../asistente.css';
 import { buildSystemPrompt } from './aiPrompt.js';
 import { askAI } from './aiClient.js';
 import { parseActions, applyActions, needsConfirm } from './chatActions.js';
@@ -15,11 +16,11 @@ import { ConfirmItem } from './actionReview.jsx';
    aiPrompt.js, COMPARTIDO con la captura rápida del dashboard —
    mismo cerebro en los dos lugares.
    ============================================================ */
-const SUGGESTIONS = [
-  ["calendar", "Organizá mi semana"],
-  ["flag",     "¿Qué priorizo hoy?"],
-  ["target",   "¿Cómo voy con mis materias?"],
-  ["info",     "¿Cómo uso la app?"],
+const RAPIDAS = [
+  ["Armar plan de estudio", "Armame un plan de estudio para mi próximo parcial"],
+  ["Ordenar mi día", "Ordená mi día con lo que tengo pendiente"],
+  ["¿Qué priorizo hoy?", "¿Qué priorizo hoy?"],
+  ["Próxima clase", "¿Cuándo es mi próxima clase?"],
 ];
 
 const ChatIA = () => {
@@ -83,95 +84,59 @@ const ChatIA = () => {
       j === i ? { ...mm, confirm: mm.confirm.map((a, ai) => ai === k ? editedAction : a) } : mm));
   };
 
-  const initial = data.profile?.initial || "?";
+  const nombre = (data.profile?.name || "").trim().split(/\s+/)[0];
 
   return (
-    <div className="page page-wide chat-page" style={{ height: "100%", display: "flex", flexDirection: "column", paddingBottom: 32 }}>
-      <PageHead title="Asistente" meta="Tu organizador: te ayudo a usar la app y a organizarte con tus datos." />
-      <div className="card card-flush chat-shell" style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
-        <div className="chat-sugg" style={{ display: "flex", gap: 10, padding: 16, borderBottom: "1px solid var(--line)", flexWrap: "wrap" }}>
-          {SUGGESTIONS.map(([ic, l]) => (
-            <button key={l} className="tab" onClick={() => send(l)}>
-              <Icon name={ic} size={15} /> {l}
-            </button>
-          ))}
-        </div>
-
-        <div ref={endRef} style={{ flex: 1, overflowY: "auto", padding: 24, display: "flex", flexDirection: "column", gap: 16 }}>
-          {msgs.length === 0 && (
-            <div style={{ margin: "auto", width: "100%", maxWidth: 440 }}>
-              <div style={{ textAlign: "center" }}>
-                <Hubby pose="saluda" size={92} className="hubby-float" style={{ margin: "0 auto" }} />
-                <div className="h3" style={{ marginTop: 6 }}>¡Hola! Soy tu asistente</div>
-                <div className="small" style={{ marginTop: 6, marginBottom: 18 }}>Tu organizador dentro de la app. Te doy una mano con dos cosas:</div>
-              </div>
-              <div style={{ display: "grid", gap: 10 }}>
-                <button className="chat-fn" onClick={() => send("¿Cómo uso la app? Explicame las funciones principales")}>
-                  <span className="chat-fn-ic"><Icon name="info" size={19} /></span>
-                  <div><div className="chat-fn-t">Entender y usar la app</div><div className="chat-fn-s">Te explico cómo se hace algo, o te lo agrego yo si a mano cuesta.</div></div>
-                </button>
-                <button className="chat-fn" onClick={() => send("Organizá mi semana con lo que tengo pendiente")}>
-                  <span className="chat-fn-ic"><Icon name="target" size={19} /></span>
-                  <div><div className="chat-fn-t">Organizarte y ejecutar</div><div className="chat-fn-s">Planifico, priorizo y te aconsejo con tus datos — y lo hago por vos.</div></div>
-                </button>
-              </div>
-            </div>
-          )}
-          {msgs.map((m, i) => (
-            <div key={i} className="row" style={{ gap: 11, alignItems: "flex-start", flexDirection: m.me ? "row-reverse" : "row" }}>
-              <div className="avatar" style={{ width: 32, height: 32, borderRadius: 9, fontSize: 14, background: m.me ? "var(--field)" : "var(--grad)", color: m.me ? "var(--ink)" : "#fff" }}>
-                {m.me ? initial : <Icon name="sparkles" size={16} />}
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", alignItems: m.me ? "flex-end" : "flex-start", maxWidth: "76%" }}>
-                <div className={`bubble ${m.me ? "me" : "ai"}`} style={{ whiteSpace: "pre-wrap" }}>{m.content}</div>
-
-                {/* acciones ya aplicadas */}
-                {m.done?.length > 0 && (
-                  <div className="chat-acts">
-                    {m.done.map((r, k) => (
-                      <div key={k} className={`chat-act ${r.ok ? "ok" : "bad"}`}>
-                        <Icon name={r.ok ? "check" : "x"} size={13} /> {r.label}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* acciones pendientes de revisar y confirmar */}
-                {m.confirm?.length > 0 && (
-                  <div className="chat-confirm">
-                    <div className="chat-confirm-t"><Icon name="edit" size={14} /> Revisá antes de guardar</div>
-                    {m.confirm.map((a, k) => (
-                      <ConfirmItem key={k} action={a} subjects={data.subjects} onChange={edited => editConfirmField(i, k, edited)} />
-                    ))}
-                    <div className="chat-confirm-btns">
-                      <button className="chat-confirm-yes" onClick={() => confirmActions(i)}>Aceptar</button>
-                      <button className="chat-confirm-no" onClick={() => cancelActions(i)}>Cancelar</button>
-                    </div>
-                  </div>
-                )}
-                {m.canceled && <div className="chat-act muted"><Icon name="x" size={13} /> Cancelado</div>}
-
-                <div className="mono" style={{ fontSize: 9.5, marginTop: 5 }}>{m.displayTime}</div>
-              </div>
-            </div>
-          ))}
-          {typing && (
-            <div className="row" style={{ gap: 11 }}>
-              <div className="avatar" style={{ width: 32, height: 32, borderRadius: 9, fontSize: 14, background: "var(--grad)" }}>
-                <Icon name="sparkles" size={16} />
-              </div>
-              <div className="bubble ai typing" style={{ display: "flex", gap: 5, alignItems: "center" }}>
-                <span></span><span></span><span></span>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <form className="row" style={{ gap: 11, padding: 18, borderTop: "1px solid var(--line)" }} onSubmit={e => { e.preventDefault(); send(); }}>
-          <input className="input" placeholder="Preguntá, planificá, pedí ayuda…" value={draft} onChange={e => ChatStore.setDraft(e.target.value)} disabled={typing} />
-          <Btn variant="primary" icon="arrowUp" style={{ flex: "0 0 auto", width: 48, height: 48, padding: 0, borderRadius: 14 }} disabled={typing}></Btn>
-        </form>
+    <div className="as">
+      <div className="as-cab">
+        <Hubby pose={typing ? "pensando" : "idle"} size={48} />
+        <span className="t"><b>Asistente</b><small>{typing ? "Escribiendo…" : "Te ayuda a organizarte y a usar la app"}</small></span>
+        {msgs.length > 0 && <button type="button" onClick={() => { ChatStore.setMsgs([]); ChatStore.setTyping(false); }} title="Nueva conversación" aria-label="Nueva conversación"><Icon name="refresh" size={16} /></button>}
       </div>
+
+      <div className="as-lista" ref={endRef}>
+        {msgs.length === 0 && (
+          <div className="as-hola">
+            <Hubby pose="saluda" size={120} className="hubby-float" />
+            <b>{nombre ? `Hola ${nombre}, ¿en qué te ayudo?` : "Hola, ¿en qué te ayudo?"}</b>
+            <span>Puedo armarte un plan de estudio, ordenar tu día, anotar una tarea o decirte cuándo es tu próxima clase. También te explico cómo se usa la app.</span>
+          </div>
+        )}
+        {msgs.map((m, i) => (
+          <div key={i} className={`as-msg${m.me ? " yo" : ""}`}>
+            {m.content && <span className="burbuja">{m.content}</span>}
+
+            {m.done?.length > 0 && (
+              <div className="as-hecho">
+                {m.done.map((r, k) => <span key={k} className={r.ok ? "ok" : "mal"}><Icon name={r.ok ? "check" : "x"} size={13} />{r.label}</span>)}
+              </div>
+            )}
+
+            {m.confirm?.length > 0 && (
+              <div className="as-tarjeta">
+                <small>REVISÁ ANTES DE GUARDAR</small>
+                {m.confirm.map((a, k) => (
+                  <ConfirmItem key={k} action={a} subjects={data.subjects} onChange={edited => editConfirmField(i, k, edited)} />
+                ))}
+                <div className="btns">
+                  <button type="button" className="si" onClick={() => confirmActions(i)}>Guardar</button>
+                  <button type="button" onClick={() => cancelActions(i)}>Cancelar</button>
+                </div>
+              </div>
+            )}
+            {m.canceled && <div className="as-hecho"><span className="nada"><Icon name="x" size={13} />Cancelado</span></div>}
+          </div>
+        ))}
+        {typing && <span className="as-escribe"><i /><i /><i /></span>}
+      </div>
+
+      <div className="as-rapidas">
+        {RAPIDAS.map(([l, q], i) => <button key={l} type="button" className={i === 0 ? "uno" : ""} onClick={() => send(q)} disabled={typing}>{l}</button>)}
+      </div>
+      <form className="as-escribir" onSubmit={e => { e.preventDefault(); send(); }}>
+        <input placeholder="Escribile al asistente…" value={draft} onChange={e => ChatStore.setDraft(e.target.value)} disabled={typing} aria-label="Mensaje para el asistente" />
+        <button type="submit" disabled={typing || !draft.trim()} aria-label="Enviar"><Icon name="arrowUp" size={18} /></button>
+      </form>
     </div>
   );
 };
