@@ -1,9 +1,8 @@
 import React from 'react';
 
-import { DndContext, useDraggable, useDroppable, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
-import { CSS } from '@dnd-kit/utilities';
 import { Icon } from './icons.jsx';
 import { useStore, uid, toast, COLORS, isSubjectDone, DIA_A_DOW } from './store.jsx';
+import '../cal.css';
 import { Btn, Modal, Field, Seg, DatePicker } from './ui.jsx';
 import { cleanupPastEvents, syncEventToTask } from './syncEngine.js';
 
@@ -318,30 +317,7 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const subjOf = (e, subjects) => e.subjectId && (subjects || []).find(s => s.id === e.subjectId);
 
-/* ---------- tarjeta de evento (reutilizada en semana y detalle) ---------- */
-const EventCard = ({ e, subj, onClick }) => {
-  const isEstudio = e.kind === "estudio";
-  const isClase = e.kind === "clase";
-  const isEntrega = e.kind === "entrega";
-  return (
-    <div onClick={onClick} className="cal-ev-card">
-      {isEntrega && <div className="cal-ev-flag"><Icon name="flag" size={11} /> ENTREGA</div>}
-      <div className="row" style={{ gap: 6 }}>
-        {e.time && <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: isEstudio ? "var(--org)" : "var(--ink)" }}>{e.time}</span>}
-        {isClase && <span className="cal-ev-chip"><Icon name="book" size={11} /></span>}
-      </div>
-      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--ink)", lineHeight: 1.25, marginTop: 2 }}>{e.title}</div>
-      {subj && (
-        <div className="row" style={{ gap: 5, alignItems: "center", marginTop: 3 }}>
-          <span style={{ width: 6, height: 6, borderRadius: 99, background: subj.color, flex: "0 0 auto" }} />
-          <span className="small" style={{ fontSize: 10.5 }}>{subj.name}</span>
-        </div>
-      )}
-    </div>
-  );
-};
-
-/* ---------- vista SEMANA (con arrastre de eventos) ---------- */
+/* ---------- orden dentro de un día ---------- */
 const timeNum = (e) => { if (!e.time) return 9000; const [h, m] = e.time.split(":").map(Number); return (h || 0) * 60 + (m || 0); };
 /* orden dentro de un día: por 'order' manual si existe, si no por hora */
 const sortDay = (evs) => [...evs].sort((a, b) => {
@@ -350,84 +326,6 @@ const sortDay = (evs) => [...evs].sort((a, b) => {
   return ao - bo;
 });
 
-/* tarjeta de evento arrastrable (real, no derivada del planificador) */
-const DraggableEvent = ({ e, subj, onClick }) => {
-  const { attributes, listeners, setNodeRef: dragRef, transform, isDragging } = useDraggable({ id: e.id });
-  const { setNodeRef: dropRef, isOver } = useDroppable({ id: `evdrop|${e.id}` });
-  const ref = (node) => { dragRef(node); dropRef(node); };
-  return (
-    <div ref={ref} {...attributes} {...listeners}
-      style={{ transform: CSS.Translate.toString(transform), opacity: isDragging ? 0.35 : 1, position: "relative", touchAction: "none", cursor: "grab", zIndex: isDragging ? 50 : "auto" }}>
-      {isOver && <div className="cal-drop-line" />}
-      <EventCard e={e} subj={subj} onClick={onClick} />
-    </div>
-  );
-};
-
-/* columna de un día = zona donde soltar (ocupa TODO el alto de la columna hacia abajo) */
-const DayColumn = ({ iso, children }) => {
-  const { setNodeRef, isOver } = useDroppable({ id: `daydrop|${iso}` });
-  return <div ref={setNodeRef} className={`cal-day-drop${isOver ? " over" : ""}`} style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1, minHeight: 90, borderRadius: 10, padding: 2 }}>{children}</div>;
-};
-
-const WeekView = ({ viewDate, events, subjects, onDay, onEvent, onMoveEvent }) => {
-  const start = startOfWeek(viewDate);
-  const today = isoOf(new Date());
-  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
-
-  const onDragEnd = ({ active, over }) => {
-    if (!over) return;
-    const overId = String(over.id);
-    let targetIso = null, beforeId = null;
-    if (overId.startsWith("daydrop|")) targetIso = overId.slice(8);
-    else if (overId.startsWith("evdrop|")) beforeId = overId.slice(7);
-    else return;
-    if (String(active.id) === beforeId) return;
-    onMoveEvent(String(active.id), targetIso, beforeId);
-  };
-
-  return (
-    <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-      <div className="cal-scroll">
-        <div className="grid cal-week-grid" style={{ gridTemplateColumns: "repeat(7,1fr)", gap: 14 }}>
-          {days.map(d => {
-            const iso = isoOf(d);
-            const isToday = iso === today;
-            const dayEvents = sortDay(events.filter(e => e.date === iso));
-            const important = dayEvents.some(e => e.important);
-            return (
-              <div key={iso} className="cal-week-day" style={{ display: "flex", flexDirection: "column", borderRadius: 12, padding: important ? "8px 8px 10px" : 0, border: "1.5px solid " + (important ? "var(--org)" : "transparent"), background: important ? "rgba(217,85,31,.05)" : "transparent", transition: "background .15s ease" }}>
-                <div style={{ marginBottom: 12 }}>
-                  <div className="mono" style={{ fontSize: 10, color: important ? "var(--org-deep)" : "var(--tx-3)", letterSpacing: ".08em", display: "flex", alignItems: "center", gap: 4 }}>{DOW_ES[(d.getDay() + 6) % 7]}{important && <Icon name="star" size={10} color="var(--org)" />}</div>
-                  <span
-                    onClick={() => onDay(iso)}
-                    style={{
-                      fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 16, cursor: "pointer",
-                      color: isToday ? "#fff" : "var(--ink)",
-                      background: isToday ? "var(--org)" : "transparent",
-                      border: !isToday && important ? "2px solid var(--org)" : "2px solid transparent",
-                      width: 28, height: 28, borderRadius: "50%", display: "grid", placeItems: "center", marginTop: 3,
-                    }}>{d.getDate()}</span>
-                </div>
-                <DayColumn iso={iso}>
-                  {dayEvents.map(e => (e.studyPlanSubjectId || e.recurringId)
-                    ? <EventCard key={e.id} e={e} subj={subjOf(e, subjects)} onClick={() => onEvent(e)} />
-                    : <DraggableEvent key={e.id} e={e} subj={subjOf(e, subjects)} onClick={() => onEvent(e)} />
-                  )}
-                </DayColumn>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </DndContext>
-  );
-};
-
-/* ---------- vista MES + hoja del día (diseño FacuDeck: Pantalla Calendario) ----------
-   Días compactos con puntos del color de cada cosa; los de parcial van con aro.
-   Tocar un día lo muestra abajo (al lado en la PC) sin abrir ventanas. */
 const FILTROS = [["todo", "Todo"], ["clase", "Clases"], ["parcial", "Parciales"], ["entrega", "Entregas"], ["estudio", "Estudio"], ["otro", "Otros"]];
 const TIPO_L = { clase: "Clase", parcial: "Parcial", entrega: "Entrega", estudio: "Estudio", otro: "Evento" };
 const tipoDe = (e) => ["clase", "parcial", "entrega", "estudio"].includes(e.kind) ? e.kind : "otro";
@@ -452,111 +350,175 @@ function verDiaEn(el) {
   if (p && p !== document.body) p.scrollBy({ top: d, behavior: suave }); else window.scrollBy({ top: d, behavior: suave });
 }
 
-const MonthView = ({ viewDate, events, subjects, sel, onSel, onEvent, onNew, verAlEntrar }) => {
-  const hojaRef = React.useRef(null);
-  const tt = React.useRef(0);
-  const ver = () => { clearTimeout(tt.current); tt.current = setTimeout(() => verDiaEn(hojaRef.current), 40); };
-  React.useEffect(() => { if (verAlEntrar) { clearTimeout(tt.current); tt.current = setTimeout(() => verDiaEn(hojaRef.current), 350); } return () => clearTimeout(tt.current); }, [verAlEntrar]);
+/* ---------- grilla del mes (celu: números con puntitos · PC: cada día con sus eventos) ---------- */
+const MesGrilla = ({ viewDate, events, subjects, sel, onSel, pc }) => {
   const vYear = viewDate.getFullYear(), vMonth = viewDate.getMonth();
   const hoy = todayISO();
   const daysInMonth = new Date(vYear, vMonth + 1, 0).getDate();
   const offset = (new Date(vYear, vMonth, 1).getDay() + 6) % 7;
-  const delMes = events.filter(e => evMonth(e) === vMonth && evYear(e) === vYear);
   const porDia = {};
-  delMes.forEach(e => (porDia[evDay(e)] ||= []).push(e));
-  /* día elegido: el que tocaste, o hoy si estás en este mes, o el 1 */
-  const elegido = sel && sel.startsWith(fechaIso(vYear, vMonth, 1).slice(0, 7)) ? sel : (hoy.startsWith(fechaIso(vYear, vMonth, 1).slice(0, 7)) ? hoy : fechaIso(vYear, vMonth, 1));
-  const delDia = events.filter(e => e.date === elegido).sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"));
-  const fecha = new Date(elegido + "T12:00");
-  const titulo = elegido === hoy ? "Hoy" : fecha.toLocaleDateString("es-AR", { weekday: "long", day: "numeric" });
-
+  events.filter(e => evMonth(e) === vMonth && evYear(e) === vYear).forEach(e => (porDia[evDay(e)] ||= []).push(e));
+  const celdas = [...Array(offset).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
+  while (celdas.length % 7) celdas.push(null);
   return (
-    <div className="mes">
-      <div className="mes-grilla">
-        {["L", "M", "M", "J", "V", "S", "D"].map((d, i) => <span key={i} className="mes-dow">{d}</span>)}
-        {Array.from({ length: offset }).map((_, i) => <span key={"b" + i} />)}
-        {Array.from({ length: daysInMonth }, (_, i) => i + 1).map(d => {
+    <div className={`cl-mes${pc ? " pc" : ""}`}>
+      <div className="dows">{["L", "M", "X", "J", "V", "S", "D"].map((d) => <span key={d}>{d}</span>)}</div>
+      <div className="grilla" style={pc ? { gridTemplateRows: `repeat(${celdas.length / 7},minmax(84px,1fr))` } : undefined}>
+        {celdas.map((d, i) => {
+          if (!d) return <span key={"b" + i} className="vacia" />;
           const iso = fechaIso(vYear, vMonth, d);
-          const evs = porDia[d] || [];
+          const evs = sortDay(porDia[d] || []);
           const aro = evs.find(e => e.kind === "parcial" || e.important);
-          const puntos = evs.filter(e => e !== aro).slice(0, 3);
+          const label = `${d}: ${evs.length ? evs.map(e => e.title).join(", ") : "sin eventos"}`;
+          if (pc) {
+            const ver = evs.slice(0, 3);
+            return (
+              <button key={d} type="button" className={`dia${iso === sel ? " sel" : ""}${iso === hoy ? " hoy" : ""}`} onClick={() => onSel(iso)} aria-label={label}>
+                <span className="num">{d}</span>
+                {ver.map(e => {
+                  const t = tipoDe(e), c = colorEv(e, subjects);
+                  return <span key={e.id} className={`ch ${t}`} style={{ "--c": c }}>{e.time && <b>{e.time}</b>}{e.title}</span>;
+                })}
+                {evs.length > 3 && <span className="mas">+{evs.length - 3} más</span>}
+              </button>
+            );
+          }
+          const puntos = [...new Map(evs.filter(e => e !== aro && e.kind !== "clase").map(e => [colorEv(e, subjects), e])).values()].slice(0, 3);
           return (
-            <button key={d} type="button" className={`mes-dia${iso === elegido ? " sel" : ""}${iso === hoy ? " hoy" : ""}`}
-              onClick={() => { onSel(iso); ver(); }} aria-pressed={iso === elegido}
-              aria-label={`${d}: ${evs.length ? evs.map(e => e.title).join(", ") : "sin eventos"}`}>
-              <span className="num" style={aro ? { boxShadow: `inset 0 0 0 2px ${colorEv(aro, subjects)}` } : undefined}>{d}</span>
-              <span className="puntos">{puntos.map(e => <i key={e.id} style={{ background: colorEv(e, subjects) }} />)}</span>
+            <button key={d} type="button" className={`dia${iso === sel ? " sel" : ""}${iso === hoy ? " hoy" : ""}`} onClick={() => onSel(iso)} aria-pressed={iso === sel} aria-label={label}>
+              <span className="num" style={aro && iso !== hoy ? { boxShadow: `inset 0 0 0 2px ${colorEv(aro, subjects)}` } : undefined}>{d}</span>
+              <span className="pts">{puntos.map(e => <i key={e.id} style={{ background: colorEv(e, subjects) }} />)}</span>
             </button>
           );
         })}
       </div>
+    </div>
+  );
+};
 
-      <div className="mes-hoja" ref={hojaRef}>
-        <div className="mes-hoja-cab">
-          <h2>{titulo}</h2>
-          <span>{delDia.length === 1 ? "1 evento" : `${delDia.length} eventos`}</span>
-          <button type="button" onClick={() => onNew(elegido)} aria-label="Nuevo evento este día"><Icon name="plus" size={16} /></button>
+/* ---------- semana en el celu: tira de 7 días ---------- */
+const SemanaTira = ({ viewDate, events, subjects, sel, onSel }) => {
+  const start = startOfWeek(viewDate), hoy = todayISO();
+  return (
+    <div className="cl-tira">
+      {Array.from({ length: 7 }, (_, i) => {
+        const d = addDays(start, i), iso = isoOf(d);
+        const evs = events.filter(e => e.date === iso);
+        const puntos = [...new Map(evs.filter(e => e.kind !== "clase").map(e => [colorEv(e, subjects), e])).values()].slice(0, 3);
+        return (
+          <button key={iso} type="button" className={`dia${iso === sel ? " sel" : ""}${iso === hoy ? " hoy" : ""}`} onClick={() => onSel(iso)}>
+            <small>{["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"][i]}</small>
+            <span className="num">{d.getDate()}</span>
+            <em>{evs.length || ""}</em>
+            <span className="pts">{puntos.map(e => <i key={e.id} style={{ background: colorEv(e, subjects) }} />)}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+/* ---------- semana en la PC: grilla por horas (como el boceto) ---------- */
+const SemanaHoras = ({ viewDate, events, subjects, sel, onSel, onEvent }) => {
+  const start = startOfWeek(viewDate), hoy = todayISO();
+  const dias = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const H0 = 7, H1 = 23, PX = 46;
+  const aMin = (t) => { const [h, m] = (t || "").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+  const conHora = [], sinHora = {};
+  dias.forEach((d, i) => events.filter(e => e.date === isoOf(d)).forEach(e => { if (e.time) conHora.push({ e, i }); else (sinHora[i] ||= []).push(e); }));
+  const algunoSin = Object.keys(sinHora).length > 0;
+  const cuerpo = React.useRef(null);
+  React.useEffect(() => { if (cuerpo.current) cuerpo.current.scrollTop = PX * 1.5; }, []);
+  return (
+    <div className="cl-sem">
+      <div className="cab">
+        <span />
+        {dias.map((d, i) => {
+          const iso = isoOf(d);
+          return <button key={iso} type="button" className={`${iso === hoy ? "hoy" : ""}${iso === sel ? " sel" : ""}`} onClick={() => onSel(iso)}><small>{["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"][i]}</small><b>{d.getDate()}</b></button>;
+        })}
+      </div>
+      {algunoSin && (
+        <div className="sin">
+          <small>Sin hora</small>
+          {dias.map((d, i) => <div key={i}>{(sinHora[i] || []).map(e => <button key={e.id} type="button" className={`b ${tipoDe(e)}`} style={{ "--c": colorEv(e, subjects) }} onClick={() => onEvent(e)}>{e.title}</button>)}</div>)}
         </div>
-        {delDia.length === 0 && <div className="mes-vacio">Nada anotado este día.</div>}
-        {delDia.map(e => {
-          const sj = subjOf(e, subjects);
-          const t = tipoDe(e);
+      )}
+      <div className="cuerpo" ref={cuerpo}>
+        <div className="lienzo" style={{ height: (H1 - H0) * PX + 20 }}>
+          {Array.from({ length: H1 - H0 + 1 }, (_, i) => <div key={i} className="linea" style={{ top: 10 + i * PX }}><span>{String(H0 + i).padStart(2, "0")}:00</span><i /></div>)}
+          {conHora.map(({ e, i }) => {
+            const ini = Math.max(H0 * 60, aMin(e.time)), fin = e.end ? aMin(e.end) : ini + 60;
+            const top = 10 + (ini / 60 - H0) * PX + 2, alto = Math.max(((Math.min(fin, H1 * 60) - ini) / 60) * PX - 4, 26);
+            return (
+              <button key={e.id} type="button" className={`b ${tipoDe(e)}`} onClick={() => onEvent(e)}
+                style={{ "--c": colorEv(e, subjects), top, height: alto, left: `calc(56px + (100% - 56px) * ${i} / 7 + 3px)`, width: "calc((100% - 56px) / 7 - 6px)" }}>
+                <b>{e.title}</b><small>{e.time}{e.end ? " – " + e.end : ""}</small>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ---------- lo de un día (abajo en el celu, a la derecha en la PC) ---------- */
+const Agenda = React.forwardRef(({ iso, events, subjects, onEvent, onNew, pc }, ref) => {
+  const hoy = todayISO();
+  const delDia = sortDay(events.filter(e => e.date === iso));
+  const fecha = new Date(iso + "T12:00");
+  const largo = fecha.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+  const titulo = iso === hoy ? "Hoy" : fecha.toLocaleDateString("es-AR", { weekday: "long", day: "numeric" });
+  return (
+    <div className={`cl-agenda${pc ? " pc" : ""}`} ref={ref}>
+      <div className="cab">
+        {pc ? <div className="t"><small>{iso === hoy ? largo : `${delDia.length} ${delDia.length === 1 ? "evento" : "eventos"}`}</small><b>{titulo}</b></div>
+          : <><b>{titulo}</b><span>{delDia.length ? `${delDia.length} ${delDia.length === 1 ? "evento" : "eventos"}` : ""}</span></>}
+      </div>
+      <div className="lista">
+        {delDia.map((e, i) => {
+          const sj = subjOf(e, subjects), t = tipoDe(e);
           return (
-            <button key={e.id} type="button" className="mes-ev" onClick={() => onEvent(e)}>
+            <button key={e.id} type="button" className="ev" style={{ animationDelay: `${i * 0.04}s` }} onClick={() => onEvent(e)}>
               <span className="hora">{e.time || "—"}</span>
               <span className="barra" style={{ background: colorEv(e, subjects) }} />
-              <span className="tx"><b>{e.title}</b>{sj && sj.name !== e.title && <small>{sj.name}</small>}</span>
-              <span className={`tipo ${t}`}>{TIPO_L[t]}</span>
+              <span className="tx"><b>{e.title}</b><small>{sj ? sj.name : "Sin materia"}</small></span>
+              <span className={`tipo ${t}`} style={{ "--c": colorEv(e, subjects) }}>{TIPO_L[t]}</span>
             </button>
           );
         })}
+        {!delDia.length && <span className="libre">Día libre.</span>}
       </div>
+      {pc && <button type="button" className="nuevo" onClick={() => onNew(iso)}><Icon name="plus" size={16} />Agregar algo este día</button>}
     </div>
   );
-};
+});
 
 /* ---------- vista AÑO ---------- */
-const MiniMonth = ({ year, month, events, onOpen }) => {
-  const today = new Date();
-  const isCurrentMonth = year === today.getFullYear() && month === today.getMonth();
-  const todayDay = isCurrentMonth ? today.getDate() : -1;
+const MiniMonth = ({ year, month, events, onOpen, actual }) => {
+  const hoy = todayISO();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const offset = (new Date(year, month, 1).getDay() + 6) % 7;
-  const dayMeta = (d) => {
-    const evs = events.filter(e => evMonth(e) === month && evYear(e) === year && evDay(e) === d);
-    return { parcial: evs.some(e => e.kind === "parcial"), entrega: evs.some(e => e.kind === "entrega"), important: evs.some(e => e.important) };
-  };
+  const delMes = events.filter(e => evMonth(e) === month && evYear(e) === year);
   return (
-    <div className="cal-year-card" onClick={() => onOpen(month)}>
-      <div className="mono" style={{ fontSize: 11, fontWeight: 700, marginBottom: 10, color: "var(--tx-1)", textTransform: "uppercase" }}>{MONTHS_ES[month]}</div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 3 }}>
-        {Array.from({ length: offset }).map((_, i) => <div key={"b" + i} />)}
+    <button type="button" className={`mini${actual ? " on" : ""}`} onClick={() => onOpen(month)}>
+      <b>{MONTHS_ES[month]}</b>
+      <span className="g">
+        {Array.from({ length: offset }).map((_, i) => <i key={"b" + i} />)}
         {Array.from({ length: daysInMonth }, (_, i) => i + 1).map(d => {
-          const isToday = d === todayDay;
-          const meta = dayMeta(d);
-          return (
-            <div key={d} style={{ height: 18, display: "grid", placeItems: "center" }}>
-              <span style={{
-                fontSize: 9, fontFamily: "var(--font-mono)", width: 16, height: 16, borderRadius: "50%",
-                display: "grid", placeItems: "center",
-                /* destacado o parcial = naranja sólido · entrega = marrón · hoy (si no) = anillo */
-                color: (meta.important || meta.parcial || meta.entrega) ? "#fff" : isToday ? "var(--org)" : "var(--tx-3)",
-                border: isToday && !(meta.important || meta.parcial || meta.entrega) ? "1.5px solid var(--org)" : "none",
-                background: (meta.important || meta.parcial) ? "var(--org)" : meta.entrega ? "var(--ink)" : "transparent",
-                boxShadow: meta.important ? "0 0 0 1.5px var(--card), 0 0 0 3px var(--org)" : "none",
-                fontWeight: (meta.important || meta.parcial || meta.entrega || isToday) ? 700 : 400,
-              }}>{d}</span>
-            </div>
-          );
+          const iso = fechaIso(year, month, d), evs = delMes.filter(e => evDay(e) === d);
+          const k = iso === hoy ? "hoy" : evs.some(e => e.kind === "parcial" || e.important) ? "par" : evs.some(e => e.kind === "entrega") ? "ent" : "";
+          return <i key={d} className={k}>{d}</i>;
         })}
-      </div>
-    </div>
+      </span>
+    </button>
   );
 };
 
-const YearView = ({ year, events, onOpenMonth }) => (
-  <div className="grid cal-year-grid" style={{ gap: 14 }}>
-    {Array.from({ length: 12 }, (_, m) => <MiniMonth key={m} year={year} month={m} events={events} onOpen={onOpenMonth} />)}
+const YearView = ({ year, events, onOpenMonth, mesActual }) => (
+  <div className="cl-anio">
+    {Array.from({ length: 12 }, (_, m) => <MiniMonth key={m} year={year} month={m} events={events} onOpen={onOpenMonth} actual={m === mesActual} />)}
   </div>
 );
 
@@ -673,6 +635,8 @@ const Calendario = ({ onOpenSubjectPlanner }) => {
   const [vista, setVista] = React.useState("mes");
   const [viewDate, setView] = React.useState(() => irA ? new Date(irA + "T12:00") : new Date());
   const icsRef = React.useRef();
+  const [pc, setPc] = React.useState(() => window.innerWidth > 960);
+  React.useEffect(() => { const f = () => setPc(window.innerWidth > 960); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
 
   React.useEffect(() => {
     cleanupPastEvents(set);
@@ -696,37 +660,9 @@ const Calendario = ({ onOpenSubjectPlanner }) => {
   const filtrados = filtro === "todo" ? events : events.filter(e => tipoDe(e) === filtro);
   const nuevoEn = (iso) => setModal({ day: parseInt(iso.slice(8, 10)), month: parseInt(iso.slice(5, 7)) - 1, year: parseInt(iso.slice(0, 4)) });
 
-  const label = vista === "año"
-    ? String(viewDate.getFullYear())
-    : vista === "semana"
-      ? (() => { const s = startOfWeek(viewDate), e = addDays(s, 6); return `${s.getDate()} — ${e.getDate()} ${MONTHS_ES[e.getMonth()].toLowerCase()}`; })()
-      : `${MONTHS_ES[viewDate.getMonth()].toLowerCase()} ${viewDate.getFullYear()}`;
-
   const prev = () => setView(d => vista === "año" ? new Date(d.getFullYear() - 1, 0, 1) : vista === "semana" ? addDays(d, -7) : new Date(d.getFullYear(), d.getMonth() - 1, 1));
   const next = () => setView(d => vista === "año" ? new Date(d.getFullYear() + 1, 0, 1) : vista === "semana" ? addDays(d, 7) : new Date(d.getFullYear(), d.getMonth() + 1, 1));
-
-  /* mover un evento arrastrándolo: a otro día (daydrop) o reordenar dentro del día (evdrop) */
-  const moveEvent = (activeId, targetIso, beforeId) => {
-    set(s => {
-      const evs = s.events || [];
-      const act = evs.find(e => e.id === activeId);
-      if (!act) return; /* los bloques "Estudiar" derivados no se mueven acá */
-      if (!targetIso && beforeId) targetIso = evs.find(e => e.id === beforeId)?.date;
-      if (!targetIso) return;
-      act.date = targetIso;
-      act.day = parseInt(targetIso.slice(8, 10));
-      /* reconstruir el orden del día destino (solo eventos reales) */
-      const dayEvs = sortDay(evs.filter(e => e.date === targetIso && e.id !== activeId && !e.studyPlanSubjectId));
-      let insertIdx = dayEvs.length;
-      if (beforeId) { const bi = dayEvs.findIndex(e => e.id === beforeId); if (bi >= 0) insertIdx = bi; }
-      [...dayEvs.slice(0, insertIdx), act, ...dayEvs.slice(insertIdx)].forEach((e, i) => {
-        const ref = evs.find(x => x.id === e.id); if (ref) ref.order = i;
-      });
-      /* si el evento tiene una tarea vinculada, actualizarle la fecha */
-      const taskId = Object.keys(s.taskCalendarMap || {}).find(k => s.taskCalendarMap[k] === activeId);
-      if (taskId) { const t = (s.tasks || []).find(x => x.id === taskId); if (t) { const [, m, dd] = targetIso.split("-"); t.dueDate = targetIso; t.due = `${parseInt(dd)}/${parseInt(m)}`; } }
-    });
-  };
+  const irHoy = () => { setView(new Date()); setDiaSel(todayISO()); };
 
   const importICS = (e) => {
     const file = e.target.files?.[0];
@@ -748,39 +684,90 @@ const Calendario = ({ onOpenSubjectPlanner }) => {
     toast("Calendario exportado ✓");
   };
 
-  return (
-    <div className="page page-wide">
-      <div className="cal-head">
-        <div>
-          <div className="cal-title">Calendario<span className="cal-title-bar" /></div>
-          <div className="cal-period">{label}</div>
+  /* día elegido: el que tocaste si está a la vista; si no, hoy (si está a la vista) o el primero */
+  const hoyIso = todayISO();
+  const enVista = (iso) => vista === "semana" ? (iso >= isoOf(startOfWeek(viewDate)) && iso <= isoOf(addDays(startOfWeek(viewDate), 6))) : iso.slice(0, 7) === fechaIso(viewDate.getFullYear(), viewDate.getMonth(), 1).slice(0, 7);
+  const sel = diaSel && enVista(diaSel) ? diaSel : enVista(hoyIso) ? hoyIso : vista === "semana" ? isoOf(startOfWeek(viewDate)) : fechaIso(viewDate.getFullYear(), viewDate.getMonth(), 1);
+  const agendaRef = React.useRef(null);
+  const elegir = (iso) => { setDiaSel(iso); if (!pc) setTimeout(() => verDiaEn(agendaRef.current), 40); };
+  React.useEffect(() => { if (irA && !pc) setTimeout(() => verDiaEn(agendaRef.current), 350); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const MES = (m) => MONTHS_ES[m];
+  const titulo = vista === "año" ? String(viewDate.getFullYear())
+    : vista === "semana" ? `Semana del ${startOfWeek(viewDate).getDate()}`
+    : MES(viewDate.getMonth());
+  const parcialesMes = events.filter(e => e.kind === "parcial" && evMonth(e) === viewDate.getMonth() && evYear(e) === viewDate.getFullYear()).length;
+  const resumen = vista === "año" ? "Tocá un mes para verlo"
+    : `${vista === "semana" ? MES(startOfWeek(viewDate).getMonth()) + " " : ""}${viewDate.getFullYear()} · ${parcialesMes} ${parcialesMes === 1 ? "parcial" : "parciales"} este mes`;
+  const nuevoHoy = () => nuevoEn(sel);
+
+  const flechas = (
+    <div className="cl-flechas">
+      <button type="button" onClick={prev} aria-label="Anterior"><Icon name="chevL" size={18} /></button>
+      <button type="button" onClick={next} aria-label="Siguiente"><Icon name="chevR" size={18} /></button>
+    </div>
+  );
+  const vistas = (
+    <div className="cl-vistas" role="tablist">
+      {[["mes", "Mes"], ["semana", "Semana"], ["año", "Año"]].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={vista === k} className={vista === k ? "on" : ""} onClick={() => setVista(k)}>{l}</button>)}
+    </div>
+  );
+  const filtros = vista !== "año" && (
+    <div className="cl-filtros" role="group" aria-label="Filtrar">
+      {FILTROS.map(([id, l]) => <button key={id} type="button" className={filtro === id ? "on" : ""} aria-pressed={filtro === id} onClick={() => setFiltro(id)}>{id !== "todo" && <i className={`m ${id}`} />}{l}</button>)}
+    </div>
+  );
+  const ics = (
+    <>
+      <input ref={icsRef} type="file" accept=".ics,text/calendar" style={{ display: "none" }} onChange={importICS} />
+      <button type="button" className="cl-ics" onClick={() => icsRef.current?.click()} title="Traer eventos de otro calendario (.ics)"><Icon name="upload" size={15} /></button>
+      <button type="button" className="cl-ics" onClick={doExport} title="Llevar tus eventos a otro calendario (.ics)"><Icon name="download" size={15} /></button>
+    </>
+  );
+  const modalEl = modal && <EventModal day={modal.day} month={modal.month} year={modal.year} event={modal.event} series={modal.series} onClose={() => setModal(null)} />;
+
+  if (pc) return (
+    <div className="cl pc">
+      <div className="cl-main">
+        <div className="cl-cab">
+          <div className="t"><small>{resumen}</small><h1>{titulo}</h1></div>
+          <div className="der">
+            {vistas}
+            <button type="button" className="cl-hoy" onClick={irHoy}>Hoy</button>
+            {flechas}
+            {ics}
+          </div>
         </div>
-        <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
-          <Seg opts={[{ id: "semana", label: "Semana" }, { id: "mes", label: "Mes" }, { id: "año", label: "Año" }]} value={vista} onChange={setVista} />
-          {vista !== "año" && (
-            <>
-              <div className="icon-btn" title="Anterior" onClick={prev}><Icon name="chevL" size={16} /></div>
-              <div className="icon-btn" title="Siguiente" onClick={next}><Icon name="chevR" size={16} /></div>
-            </>
-          )}
-          <input ref={icsRef} type="file" accept=".ics,text/calendar" style={{ display: "none" }} onChange={importICS} />
-          <div className="icon-btn" title="Importar .ics" onClick={() => icsRef.current?.click()}><Icon name="upload" size={16} /></div>
-          <div className="icon-btn" title="Exportar .ics" onClick={doExport}><Icon name="download" size={16} /></div>
-          <div className="icon-btn" title="Nuevo evento" onClick={() => setModal({ day: today.getDate(), month: viewDate.getMonth(), year: viewDate.getFullYear() })}><Icon name="plus" size={16} /></div>
-        </div>
+        {filtros}
+        {vista === "mes" && <MesGrilla pc viewDate={viewDate} events={filtrados} subjects={data.subjects} sel={sel} onSel={setDiaSel} />}
+        {vista === "semana" && <SemanaHoras viewDate={viewDate} events={filtrados} subjects={data.subjects} sel={sel} onSel={setDiaSel} onEvent={onEventClick} />}
+        {vista === "año" && <YearView year={viewDate.getFullYear()} events={events} mesActual={new Date().getFullYear() === viewDate.getFullYear() ? new Date().getMonth() : -1} onOpenMonth={(m) => { setView(new Date(viewDate.getFullYear(), m, 1)); setVista("mes"); }} />}
       </div>
+      <aside className="cl-aside">
+        <Agenda pc iso={sel} events={filtrados} subjects={data.subjects} onEvent={onEventClick} onNew={nuevoEn} />
+      </aside>
+      {modalEl}
+    </div>
+  );
 
-      {vista !== "año" && (
-        <div className="cal-filtros" role="group" aria-label="Filtrar">
-          {FILTROS.map(([id, l]) => <button key={id} type="button" className={filtro === id ? "on" : ""} aria-pressed={filtro === id} onClick={() => setFiltro(id)}>{l}</button>)}
-        </div>
-      )}
-
-      {vista === "semana" && <WeekView viewDate={viewDate} events={filtrados} subjects={data.subjects} onDay={(iso) => nuevoEn(iso)} onEvent={onEventClick} onMoveEvent={moveEvent} />}
-      {vista === "mes" && <MonthView viewDate={viewDate} events={filtrados} subjects={data.subjects} sel={diaSel} onSel={setDiaSel} onEvent={onEventClick} onNew={nuevoEn} verAlEntrar={!!irA} />}
-      {vista === "año" && <YearView year={viewDate.getFullYear()} events={events} onOpenMonth={(m) => { setView(new Date(viewDate.getFullYear(), m, 1)); setVista("mes"); }} />}
-
-      {modal && <EventModal day={modal.day} month={modal.month} year={modal.year} event={modal.event} series={modal.series} onClose={() => setModal(null)} />}
+  return (
+    <div className="cl">
+      <div className="cl-manchas" aria-hidden="true"><i /><i /></div>
+      <div className="cl-arriba">
+        {ics}
+        <button type="button" className="cl-mas" onClick={nuevoHoy} aria-label="Agregar algo al calendario"><Icon name="plus" size={20} /></button>
+      </div>
+      <div className="cl-cab">
+        <div className="t"><small>{resumen}</small><h1>{titulo}</h1></div>
+        {vista !== "año" && flechas}
+      </div>
+      {vistas}
+      {filtros}
+      {vista === "mes" && <MesGrilla viewDate={viewDate} events={filtrados} subjects={data.subjects} sel={sel} onSel={elegir} />}
+      {vista === "semana" && <SemanaTira viewDate={viewDate} events={filtrados} subjects={data.subjects} sel={sel} onSel={elegir} />}
+      {vista === "año" && <YearView year={viewDate.getFullYear()} events={events} mesActual={new Date().getFullYear() === viewDate.getFullYear() ? new Date().getMonth() : -1} onOpenMonth={(m) => { setView(new Date(viewDate.getFullYear(), m, 1)); setVista("mes"); }} />}
+      {vista !== "año" && <Agenda ref={agendaRef} iso={sel} events={filtrados} subjects={data.subjects} onEvent={onEventClick} onNew={nuevoEn} />}
+      {modalEl}
     </div>
   );
 };
